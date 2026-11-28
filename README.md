@@ -119,5 +119,15 @@ src/
 
 ---
 
-**تطوير وصيانة:** [اسم المطور/الفريق]
+**تطوير وصيانة:** رمضان مهدي (Ramadan Mahdy)
 **آخر تحديث:** مارس 2026 🚀
+
+---
+
+## English Summary
+
+A complete warehouse, sales, purchases and expenses management front-end (SaaS) built with **Next.js 16, React 19 and TypeScript**, fully in Arabic (RTL).
+
+**Problem & solution in numbers:** small businesses track stock and invoices in spreadsheets and lose money to errors. This system replaces that with one dashboard: **25+ pages** covering inventory with low-stock alerts, sales and purchase invoices, expense tracking, subscription plans with **InstaPay and Vodafone Cash** payments, and **Excel/PDF report export**. Secured with JWT route guards and Redux middleware, responsive on all devices.
+
+**Run:** `npm install` then `npm run dev`. Backend API in a separate repository.
