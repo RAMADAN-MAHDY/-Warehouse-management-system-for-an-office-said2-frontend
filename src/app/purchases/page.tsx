@@ -61,7 +61,7 @@ export default function PurchasesPage() {
         setTotalPurchasesValue(response.totalPurchasesValue || 0);
       }
     } catch (error) {
-      toast.error(errorMessage(error, 'حدث خطأ أثناء جلب المشتريات'));
+      toast.error(errorMessage(error, 'حدث خطأ أثناء جلب تسويات المشتريات'));
     } finally {
       setLoading(false);
     }
@@ -81,7 +81,7 @@ export default function PurchasesPage() {
       });
 
       if (response.status) {
-        toast.success('تمت إضافة المشتريات بنجاح');
+        toast.success('تمت إضافة تسوية المشتريات بنجاح');
         setIsModalOpen(false);
         setFormData({ reason: '', amount: 0 });
         fetchPurchases();
@@ -112,12 +112,12 @@ export default function PurchasesPage() {
         <div>
           <h1 className="text-3xl font-bold text-white flex items-center gap-3">
             <ShoppingBag className="text-blue-500" />
-            إدارة المشتريات
+            إدارة تسويات المشتريات
             <span className="text-sm font-medium text-gray-400 mr-2 bg-gray-800/50 px-2 py-0.5 rounded-full border border-gray-700/50">
-              (إجمالي المشتريات: {formatCurrency(totalPurchasesValue)})
+              (إجمالي التسويات: {formatCurrency(totalPurchasesValue)})
             </span>
           </h1>
-          <p className="text-gray-400 mt-1">تتبع كافة المشتريات والتعديلات المالية للمخزون</p>
+          <p className="text-gray-400 mt-1">تتبع كافة تسويات المشتريات والتعديلات المالية للمخزون</p>
         </div>
 
         <div className="flex gap-2">
@@ -141,7 +141,7 @@ export default function PurchasesPage() {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
           <Loader2 className="animate-spin text-blue-500" size={40} />
-          <p className="text-gray-400">جاري تحميل المشتريات...</p>
+          <p className="text-gray-400">جاري تحميل تسويات المشتريات...</p>
         </div>
       ) : (
         <div className="w-full">
@@ -262,7 +262,7 @@ export default function PurchasesPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-300">المشتريات / السبب</label>
+            <label className="text-sm font-medium text-gray-300">تسويات المشتريات / السبب</label>
             <input
               type="text"
               required

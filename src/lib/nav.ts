@@ -28,7 +28,7 @@ export const navItems = [
   { name: 'العملاء', href: '/clients', icon: User },
   { name: 'المرتجعات', href: '/returns', icon: ListRestart },
   { name: 'الموردين', href: '/suppliers', icon: Building2 },
-  { name: 'المشتريات', href: '/purchases', icon: ShoppingBag },
+  { name: 'تسويات المشتريات', href: '/purchases', icon: ShoppingBag },
   { name: 'فواتير المشتريات', href: '/purchase-invoices', icon: FileText },
   { name: 'الأرباح والتقارير', href: '/profit', icon: TrendingUp },
   { name: 'المصروفات', href: '/expenses', icon: Wallet },
