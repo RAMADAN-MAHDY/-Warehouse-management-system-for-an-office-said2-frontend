@@ -18,6 +18,13 @@ import { purchaseService } from '@/services/api';
 import { Purchase } from '@/types';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
+
+// إظهار سبب الخطأ الحقيقي القادم من السيرفر بدل رسالة عامة
+const errorMessage = (error: unknown, fallback: string) => {
+  const err = error as any;
+  const serverMessage = err?.response?.data?.message || err?.message;
+  return serverMessage ? `${fallback}: ${serverMessage}` : fallback;
+};
 import {
   Table,
   TableHeader,
@@ -54,7 +61,7 @@ export default function PurchasesPage() {
         setTotalPurchasesValue(response.totalPurchasesValue || 0);
       }
     } catch (error) {
-      toast.error('حدث خطأ أثناء جلب المشتريات');
+      toast.error(errorMessage(error, 'حدث خطأ أثناء جلب المشتريات'));
     } finally {
       setLoading(false);
     }
@@ -80,7 +87,7 @@ export default function PurchasesPage() {
         fetchPurchases();
       }
     } catch (error) {
-      toast.error('حدث خطأ أثناء الحفظ');
+      toast.error(errorMessage(error, 'حدث خطأ أثناء الحفظ'));
     } finally {
       setFormLoading(false);
     }
@@ -95,7 +102,7 @@ export default function PurchasesPage() {
         toast.success('تم الحذف بنجاح');
       }
     } catch (error) {
-      toast.error('فشل الحذف');
+      toast.error(errorMessage(error, 'فشل الحذف'));
     }
   };
 
