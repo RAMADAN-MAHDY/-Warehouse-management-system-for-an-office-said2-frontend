@@ -46,7 +46,7 @@ export default function SubscriptionPage() {
             <div className="p-6 bg-gray-800/40 rounded-2xl border border-gray-700/30">
               <span className="text-gray-400 text-sm block mb-1">الخطة الحالية</span>
               <span className="text-xl font-bold text-white capitalize">
-                {status?.plan === 'free' ? 'تجريبية مجانية' : status?.plan === 'basic' ? 'أساسية' : 'احترافية'}
+                {plans.find((p) => p.id === status?.plan)?.name || status?.plan || '-'}
               </span>
             </div>
             <div className="p-6 bg-gray-800/40 rounded-2xl border border-gray-700/30">
