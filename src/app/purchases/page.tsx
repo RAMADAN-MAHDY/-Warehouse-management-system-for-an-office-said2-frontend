@@ -75,7 +75,8 @@ export default function PurchasesPage() {
     e.preventDefault();
     setFormLoading(true);
     try {
-      const response = await purchaseService.create({
+      // التسوية اليدوية بتروح على /api/purchases/adjust مش على إنشاء شراء
+      const response = await purchaseService.adjust({
         reason: formData.reason,
         amount: formData.amount
       });
@@ -133,7 +134,7 @@ export default function PurchasesPage() {
             icon={<Plus size={20} />}
             onClick={() => setIsModalOpen(true)}
           >
-            إضافة مشتريات أخرى
+            إضافة تسوية جديدة
           </Button>
         </div>
       </div>
@@ -160,9 +161,13 @@ export default function PurchasesPage() {
             <TableBody>
               {purchases.length > 0 ? (
                 purchases.map((p) => {
-                  const quantity = (p.itemId && p.itemId.price) ? (Number(p.amount) / p.itemId.price).toFixed(0) : '-';
-                  const price = p.itemId?.price ? formatCurrency(p.itemId.price) : '-';
-                  const supplier = p.itemId?.customer || p.supplier || '-';
+                  // سجلات التسوية اليدوية ملهاش كمية ولا سعر ولا مورد
+                  const isAdjustment = p.type === 'adjustment' || !p.itemId;
+                  const quantity = !isAdjustment && p.itemId?.price
+                    ? (Number(p.amount) / p.itemId.price).toFixed(0)
+                    : '-';
+                  const price = !isAdjustment && p.itemId?.price ? formatCurrency(p.itemId.price) : '-';
+                  const supplier = isAdjustment ? '-' : (p.itemId?.customer || p.supplier || '-');
 
                   return (
                     <TableRow key={p._id}>
@@ -190,7 +195,7 @@ export default function PurchasesPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center py-10 text-gray-500">
-                    لا توجد مشتريات مسجلة
+                    لا توجد تسويات مسجلة
                   </TableCell>
                 </TableRow>
               )}
@@ -244,7 +249,7 @@ export default function PurchasesPage() {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="إضافة مشتريات أو تعديل"
+        title="إضافة تسوية مشتريات"
         maxWidth="md"
       >
         <form onSubmit={handleSave} className="space-y-4">
