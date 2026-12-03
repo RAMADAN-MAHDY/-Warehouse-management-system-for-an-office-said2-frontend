@@ -87,9 +87,20 @@ const PricingCard: React.FC<PricingCardProps> = ({ plan, currentPlanId, isLogged
           </Button>
         </Link>
       ) : isCurrentPlan ? (
-        <Button variant="outline" className="w-full py-4 rounded-2xl text-lg font-bold border-green-500/50 text-green-400 cursor-default">
-          خطتك الحالية
-        </Button>
+        <div className="space-y-2">
+          <Button variant="outline" className="w-full py-3 rounded-2xl text-sm font-bold border-green-500/50 text-green-400 cursor-default">
+            خطتك الحالية
+          </Button>
+          {plan.price > 0 && (
+            <Button
+              variant="primary"
+              className="w-full py-4 rounded-2xl text-lg font-bold"
+              onClick={() => onSubscribe?.(plan)}
+            >
+              تجديد الاشتراك
+            </Button>
+          )}
+        </div>
       ) : (
         <Button
           variant={plan.popular ? 'primary' : 'outline'}
