@@ -692,6 +692,7 @@ export default function PurchaseInvoicesPage() {
                       <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-400">المنتج</label>
                         <SearchableSelect<Item>
+                          wideMenu
                           required
                           value={item.itemId}
                           selectedLabel={itemLabels[item.itemId]}
@@ -861,6 +862,7 @@ export default function PurchaseInvoicesPage() {
                       <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-400">المنتج</label>
                         <SearchableSelect<Item>
+                          wideMenu
                           required
                           value={item.itemId}
                           selectedLabel={itemLabels[item.itemId]}
