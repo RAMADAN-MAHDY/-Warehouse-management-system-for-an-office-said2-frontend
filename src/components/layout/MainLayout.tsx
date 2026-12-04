@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import Sidebar from './Sidebar';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
@@ -52,7 +53,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       
       const isSubscriptionPage = pathname === '/subscription';
 
-      if (!isAuthenticated && !isAuthPage) {
+      if (!isAuthenticated && !isAuthPage && pathname !== '/learn') {
         router.push('/login');
       } else if (isAuthenticated && (pathname === '/login' || pathname === '/register')) {
         router.push('/store');
@@ -81,6 +82,22 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     return (
       <div className="min-h-screen bg-gray-900 text-gray-100 relative">
           {children}
+      </div>
+    );
+  }
+
+  // صفحة الفيديوهات مفتوحة للزوار: layout بسيط من غير سايدبار
+  if (!isAuthenticated && pathname === '/learn') {
+    return (
+      <div className="min-h-screen bg-gray-900 text-gray-100">
+        <header className="flex items-center justify-between gap-3 border-b border-gray-800 px-4 py-3">
+          <Link href="/" className="text-lg font-bold text-white">المخزنجي</Link>
+          <div className="flex items-center gap-2 text-sm">
+            <Link href="/login" className="rounded-lg border border-gray-700 px-3 py-1.5 hover:bg-gray-800">تسجيل الدخول</Link>
+            <Link href="/register" className="rounded-lg bg-blue-600 px-3 py-1.5 text-white hover:bg-blue-500">ابدأ الآن</Link>
+          </div>
+        </header>
+        <main className="p-4 lg:p-8">{children}</main>
       </div>
     );
   }

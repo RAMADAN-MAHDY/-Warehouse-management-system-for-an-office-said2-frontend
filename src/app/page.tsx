@@ -112,6 +112,29 @@ export default function LandingPage() {
       {/* Hero Section */}
       <section className="relative pt-28 pb-14 lg:pt-36 lg:pb-16 px-4 overflow-hidden">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-blue-600/20 blur-[120px] rounded-full -z-10" />
+        {tutorialVideos.length > 0 && (
+          <div className="max-w-7xl mx-auto mb-8 lg:mb-10">
+            <Link
+              href="/learn"
+              className="group relative flex flex-col items-center gap-4 overflow-hidden rounded-3xl border border-white/40 bg-gradient-to-br from-[#E9EFFA] via-[#EEF3FB] to-[#E3EFF2] px-6 py-6 text-center shadow-[0_10px_40px_-12px_rgba(59,130,246,0.45)] sm:flex-row sm:text-right"
+            >
+              <svg aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                <path d="M0,70 C150,110 300,20 450,60 C600,100 750,20 900,55 C1050,90 1125,50 1200,65 L1200,120 L0,120 Z" fill="#9DB8E8" fillOpacity="0.28" />
+                <path d="M0,90 C200,50 350,115 550,85 C750,55 900,110 1200,80 L1200,120 L0,120 Z" fill="#7FB5B5" fillOpacity="0.25" />
+              </svg>
+              <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/80 text-[#2B5FA8] shadow">
+                <GraduationCap size={28} />
+              </span>
+              <span className="relative flex-1">
+                <span className="block text-xl font-bold text-[#1E2F4A]">تعلّم النظام في دقائق</span>
+                <span className="block text-sm text-[#4B5F7A]">فيديوهات قصيرة خطوة بخطوة، من غير تسجيل دخول</span>
+              </span>
+              <span className="relative rounded-xl bg-[#2B5FA8] px-6 py-3 font-medium text-white shadow transition-colors group-hover:bg-[#244F8D]">
+                شاهد الفيديوهات
+              </span>
+            </Link>
+          </div>
+        )}
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-8 lg:gap-10 items-center">
             <div className="text-center lg:text-right">
@@ -211,26 +234,6 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
-
-      {tutorialVideos.length > 0 && (
-        <section className="px-4 pb-10">
-          <div className="max-w-4xl mx-auto">
-            <Link
-              href="/learn"
-              className="flex items-center gap-4 rounded-2xl border border-[#E4DED2] bg-[#F5F2EC] p-5 text-[#2B3A3F] shadow-lg transition-colors hover:bg-white"
-            >
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#3E6B68]/10 text-[#3E6B68]">
-                <GraduationCap size={26} />
-              </span>
-              <span className="flex-1 text-right">
-                <span className="block text-lg font-bold">تعلّم النظام بالفيديو</span>
-                <span className="block text-sm text-[#6B7C80]">{tutorialVideos.length} فيديو خطوة بخطوة، من أول دخول لحد التقارير</span>
-              </span>
-              <span className="rounded-xl bg-[#3E6B68] px-4 py-2 text-sm font-medium text-white">شاهد الآن</span>
-            </Link>
-          </div>
-        </section>
-      )}
 
       <AIFeatureShowcase />
 
