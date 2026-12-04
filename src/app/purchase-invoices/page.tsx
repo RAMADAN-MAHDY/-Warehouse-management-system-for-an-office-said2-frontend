@@ -34,6 +34,8 @@ import {
 } from '@/components/ui/Table';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import Modal from '@/components/ui/Modal';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import SearchInput from '@/components/ui/SearchInput';
 
 interface PurchaseInvoiceItemForm {
   itemId: string;
@@ -45,6 +47,8 @@ export default function PurchaseInvoicesPage() {
   const [invoices, setInvoices] = useState<PurchaseInvoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search.trim());
   const [pagination, setPagination] = useState({ totalPages: 1, total: 0 });
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -96,7 +100,7 @@ export default function PurchaseInvoicesPage() {
   const fetchInvoices = async () => {
     setLoading(true);
     try {
-      const response = await purchaseInvoiceService.getAll({ page, limit: 10 });
+      const response = await purchaseInvoiceService.getAll({ page, limit: 10, search: debouncedSearch });
       if (response.status) {
         setInvoices(response.data);
         setPagination(response.pagination);
@@ -190,7 +194,7 @@ export default function PurchaseInvoicesPage() {
 
   useEffect(() => {
     fetchInvoices();
-  }, [page]);
+  }, [page, debouncedSearch]);
 
   useEffect(() => {
     fetchSuppliers();
@@ -447,6 +451,12 @@ export default function PurchaseInvoicesPage() {
           </Button>
         </div>
       </div>
+
+      <SearchInput
+        value={search}
+        onChange={(value) => { setSearch(value); setPage(1); }}
+        placeholder="ابحث برقم الفاتورة أو اسم المورد..."
+      />
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4">

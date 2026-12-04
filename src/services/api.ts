@@ -66,7 +66,7 @@ export const itemService = {
 };
 
 export const saleService = {
-  getAll: async (params?: { from?: string; to?: string; day?: string; month?: string; year?: string; page?: number; limit?: number }) => {
+  getAll: async (params?: { from?: string; to?: string; day?: string; month?: string; year?: string; page?: number; limit?: number; search?: string }) => {
     const response = await axiosInstance.get('/api/sales', { params });
     return response.data;
   },
@@ -179,7 +179,7 @@ export const expenseService = {
 
 // Service for supplier-related operations
 export const supplierService = {
-  getAll: async (params?: { page?: number; limit?: number }) => {
+  getAll: async (params?: { page?: number; limit?: number; search?: string }) => {
     const response = await axiosInstance.get('/api/suppliers', { params });
     return response.data;
   },
@@ -207,7 +207,7 @@ export const supplierService = {
 
 // Service for purchase invoice-related operations
 export const purchaseInvoiceService = {
-  getAll: async (params?: { page?: number; limit?: number }) => {
+  getAll: async (params?: { page?: number; limit?: number; search?: string }) => {
     const response = await axiosInstance.get('/api/purchase-invoices', { params });
     return response.data;
   },

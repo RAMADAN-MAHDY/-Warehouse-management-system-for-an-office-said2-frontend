@@ -37,6 +37,8 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import Modal from '@/components/ui/Modal';
 import { PrintInvoice } from '@/components/PrintInvoice';
 import AddSalePaymentModal, { GroupPaymentTarget } from '@/components/sales/AddSalePaymentModal';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import SearchInput from '@/components/ui/SearchInput';
 
 // صافي قيمة السطر بعد خصم المرتجعات
 const saleNetTotal = (sale: SaleInvoice) =>
@@ -57,6 +59,8 @@ export default function SalesPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState({ from: '', to: '' });
   const [page, setPage] = useState(1);
+  const [listSearch, setListSearch] = useState('');
+  const debouncedListSearch = useDebouncedValue(listSearch.trim());
   const [pagination, setPagination] = useState({ totalPages: 1, total: 0 });
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -155,7 +159,7 @@ export default function SalesPage() {
   const fetchSales = async () => {
     setLoading(true);
     try {
-      const response = await saleService.getAll({ ...filter, page, limit: 10 });
+      const response = await saleService.getAll({ ...filter, page, limit: 10, search: debouncedListSearch });
       if (response.status) {
         setSales(response.data);
         setPagination(response.pagination);
@@ -170,7 +174,7 @@ export default function SalesPage() {
 
   useEffect(() => {
     fetchSales();
-  }, [filter, page]);
+  }, [filter, page, debouncedListSearch]);
 
   const fetchRepresentatives = async () => {
     try {
@@ -554,12 +558,19 @@ export default function SalesPage() {
           </div>
           <Button variant="secondary" onClick={() => {
             setFilter({ from: '', to: '' });
+            setListSearch('');
             setPage(1);
           }}>
             إعادة تعيين
           </Button>
         </div>
       </div>
+
+      <SearchInput
+        value={listSearch}
+        onChange={(value) => { setListSearch(value); setPage(1); }}
+        placeholder="ابحث باسم المنتج أو الموديل أو العميل أو المندوب..."
+      />
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
