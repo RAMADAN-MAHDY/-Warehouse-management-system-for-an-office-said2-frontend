@@ -25,6 +25,8 @@ import { saleService, itemService, returnService, representativeService, authSer
 import { SaleInvoice, Item, Representative, Client } from '@/types';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
+import SearchableSelect from '@/components/ui/SearchableSelect';
+import { fetchClientOptions, fetchRepresentativeOptions, fetchItemOptions } from '@/lib/selectFetchers';
 import { 
   Table, 
   TableHeader, 
@@ -73,8 +75,6 @@ export default function SalesPage() {
   });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [totalSalesValue, setTotalSalesValue] = useState(0);
-  const [representatives, setRepresentatives] = useState<Representative[]>([]);
-  const [clients, setClients] = useState<Client[]>([]);
   const [companyName, setCompanyName] = useState('');
   const [isPrinting, setIsPrinting] = useState(false);
   const [printingData, setPrintingData] = useState<SaleInvoice | null>(null);
@@ -89,8 +89,6 @@ export default function SalesPage() {
 
   // Cart & New Sale states
   const [cartItems, setCartItems] = useState<Array<{ id: string; item: Item; quantity: number; price: number }>>([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<Item[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<Item | null>(null);
   const [saleData, setSaleData] = useState({
     sellerName: '', 
@@ -176,27 +174,7 @@ export default function SalesPage() {
     fetchSales();
   }, [filter, page, debouncedListSearch]);
 
-  const fetchRepresentatives = async () => {
-    try {
-      const response = await representativeService.getAll({ page: 1, limit: 200, includeInactive: false });
-      if (response.status) {
-        setRepresentatives(response.data || []);
-      }
-    } catch (error) {}
-  };
-
-  const fetchClients = async () => {
-    try {
-      const response = await clientService.getAll({ page: 1, limit: 200, includeInactive: false });
-      if (response.status) {
-        setClients(response.data || []);
-      }
-    } catch (error) {}
-  };
-
   useEffect(() => {
-    fetchRepresentatives();
-    fetchClients();
     fetchProfile();
   }, []);
 
@@ -244,22 +222,6 @@ export default function SalesPage() {
     };
   }, [isPrinting, printingData]);
 
-  const handleSearchProduct = async (query: string) => {
-    setSearchQuery(query);
-    if (query.length > 1) {
-      try {
-        const response = await itemService.search(query);
-        if (response.status) {
-          setSearchResults(response.data);
-        }
-      } catch (error) {
-        console.error(error);
-      }
-    } else {
-      setSearchResults([]);
-    }
-  };
-
   const handleSelectProduct = (product: Item) => {
     setSelectedProduct(product);
     setSaleData({
@@ -267,8 +229,6 @@ export default function SalesPage() {
       price: product.price,
       quantity: 1
     });
-    setSearchResults([]);
-    setSearchQuery('');
   };
 
   const handleAddToCart = () => {
@@ -292,8 +252,6 @@ export default function SalesPage() {
       }
     ]);
     setSelectedProduct(null);
-    setSearchQuery('');
-    setSearchResults([]);
     toast.success(`تم إضافة (${selectedProduct.name}) إلى السلة`);
   };
 
@@ -635,8 +593,8 @@ export default function SalesPage() {
                         </TableCell>
                         <TableCell>{formatDate(sale.createdAt || '')}</TableCell>
                         <TableCell className="font-medium text-blue-400">{sale.modelNumber}</TableCell>
-                        <TableCell className="text-gray-300">{representatives.find(r => r._id === sale.representativeId)?.name || sale.sellerName || '-'}</TableCell>
-                        <TableCell className="text-gray-300">{(sale.clientId as any)?.name || clients.find(c => c._id === sale.clientId)?.name || (sale as any).clientName || '-'}</TableCell>
+                        <TableCell className="text-gray-300">{sale.sellerName || '-'}</TableCell>
+                        <TableCell className="text-gray-300">{(sale.clientId as any)?.name || (sale as any).clientName || '-'}</TableCell>
                         <TableCell>{sale.name}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1.5">
@@ -778,8 +736,8 @@ export default function SalesPage() {
                         statusLabel = 'غير مدفوعة';
                     }
 
-                    const repName = representatives.find(r => r._id === invoices[0].representativeId)?.name || invoices[0].sellerName || '-';
-                    const clientName = (invoices[0].clientId as any)?.name || clients.find(c => c._id === invoices[0].clientId)?.name || (invoices[0] as any).clientName || '-';
+                    const repName = invoices[0].sellerName || '-';
+                    const clientName = (invoices[0].clientId as any)?.name || (invoices[0] as any).clientName || '-';
                     const totalQty = invoices.reduce((sum, i) => sum + i.quantity, 0);
 
                     return (
@@ -1029,35 +987,15 @@ export default function SalesPage() {
       >
         <div className="space-y-6">
           {/* Search Product */}
-          <div className="relative">
-            <label className="text-sm font-medium text-gray-300 mb-1 block">البحث عن منتج وإضافته للسلة</label>
-            <div className="relative">
-              <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-gray-400">
-                <Search size={18} />
-              </div>
-              <input
-                type="text"
-                placeholder="ابحث عن منتج بالاسم أو الموديل..."
-                className="w-full pr-12 pl-4 py-3 bg-gray-900 border border-gray-700 rounded-xl text-white outline-none focus:ring-2 focus:ring-blue-500 transition"
-                value={searchQuery}
-                onChange={(e) => handleSearchProduct(e.target.value)}
-              />
-
-              {searchResults.length > 0 && (
-                <div className="absolute top-full mt-2 w-full bg-gray-800 border border-gray-700 rounded-xl shadow-2xl z-20 max-h-60 overflow-y-auto">
-                  {searchResults.map((product) => (
-                    <button
-                      key={product._id}
-                      className="w-full px-4 py-3 text-right hover:bg-gray-700 transition flex justify-between items-center"
-                      onClick={() => handleSelectProduct(product)}
-                    >
-                      <span className="text-white font-medium">{product.name} ({product.modelNumber})</span>
-                      <span className="text-xs text-gray-400">المتاح: {product.quantity} قطعة - السعر: {formatCurrency(product.price)}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+          <div>
+            <label className="text-sm font-medium text-gray-300 mb-1 block">اختيار منتج وإضافته للسلة (ابحث بالاسم أو الموديل)</label>
+            <SearchableSelect<Item>
+              value={selectedProduct?._id || ''}
+              selectedLabel={selectedProduct ? `${selectedProduct.name} (${selectedProduct.modelNumber})` : ''}
+              fetchPage={fetchItemOptions}
+              onChange={(_, opt) => opt && handleSelectProduct(opt.raw)}
+              placeholder="اختر منتج..."
+            />
           </div>
 
           {/* Selected Product Controls */}
@@ -1165,26 +1103,16 @@ export default function SalesPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-300">اختيار عميل (اختياري)</label>
-                <select
-                  className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                <SearchableSelect<Client>
                   value={saleData.clientId}
-                  onChange={(e) => {
-                    const clientId = e.target.value;
-                    if (!clientId) {
-                      setSaleData((prev) => ({ ...prev, clientId: '', clientName: '' }));
-                      return;
-                    }
-                    const client = clients.find((c) => c._id === clientId);
-                    setSaleData((prev) => ({ ...prev, clientId, clientName: client?.name || '' }));
-                  }}
-                >
-                  <option value="">بدون اختيار (إدخال يدوي)</option>
-                  {clients.map((c) => (
-                    <option key={c._id} value={c._id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  selectedLabel={saleData.clientName}
+                  fetchPage={fetchClientOptions}
+                  placeholder="بدون اختيار (إدخال يدوي)"
+                  clearLabel="بدون اختيار (إدخال يدوي)"
+                  onChange={(clientId, opt) =>
+                    setSaleData((prev) => ({ ...prev, clientId, clientName: opt?.raw.name || '' }))
+                  }
+                />
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-300">اسم العميل (يدوي)</label>
@@ -1198,26 +1126,16 @@ export default function SalesPage() {
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-300">اختيار مندوب (اختياري)</label>
-                <select
-                  className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                <SearchableSelect<Representative>
                   value={saleData.representativeId}
-                  onChange={(e) => {
-                    const repId = e.target.value;
-                    if (!repId) {
-                      setSaleData((prev) => ({ ...prev, representativeId: '', sellerName: '' }));
-                      return;
-                    }
-                    const rep = representatives.find((r) => r._id === repId);
-                    setSaleData((prev) => ({ ...prev, representativeId: repId, sellerName: rep?.name || '' }));
-                  }}
-                >
-                  <option value="">بدون اختيار (إدخال يدوي)</option>
-                  {representatives.map((rep) => (
-                    <option key={rep._id} value={rep._id}>
-                      {rep.name}
-                    </option>
-                  ))}
-                </select>
+                  selectedLabel={saleData.sellerName}
+                  fetchPage={fetchRepresentativeOptions}
+                  placeholder="بدون اختيار (إدخال يدوي)"
+                  clearLabel="بدون اختيار (إدخال يدوي)"
+                  onChange={(repId, opt) =>
+                    setSaleData((prev) => ({ ...prev, representativeId: repId, sellerName: opt?.raw.name || '' }))
+                  }
+                />
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-300">اسم المندوب (يدوي)</label>
@@ -1274,26 +1192,16 @@ export default function SalesPage() {
         <form onSubmit={handleUpdateSale} className="space-y-4">
           <div className="space-y-2">
             <label className="text-sm font-medium text-gray-300">اختيار عميل (اختياري)</label>
-            <select
-              className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none"
-              value={saleData.clientId}
-              onChange={(e) => {
-                const clientId = e.target.value;
-                if (!clientId) {
-                  setSaleData((prev) => ({ ...prev, clientId: '', clientName: '' }));
-                  return;
-                }
-                const client = clients.find((c) => c._id === clientId);
-                setSaleData((prev) => ({ ...prev, clientId, clientName: client?.name || '' }));
-              }}
-            >
-              <option value="">بدون اختيار (إدخال يدوي)</option>
-              {clients.map((c) => (
-                <option key={c._id} value={c._id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect<Client>
+                  value={saleData.clientId}
+                  selectedLabel={saleData.clientName}
+                  fetchPage={fetchClientOptions}
+                  placeholder="بدون اختيار (إدخال يدوي)"
+                  clearLabel="بدون اختيار (إدخال يدوي)"
+                  onChange={(clientId, opt) =>
+                    setSaleData((prev) => ({ ...prev, clientId, clientName: opt?.raw.name || '' }))
+                  }
+                />
           </div>
 
           <div className="space-y-2">
@@ -1309,26 +1217,16 @@ export default function SalesPage() {
 
           <div className="space-y-2">
             <label className="text-sm font-medium text-gray-300">اختيار مندوب (اختياري)</label>
-            <select
-              className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none"
-              value={saleData.representativeId}
-              onChange={(e) => {
-                const repId = e.target.value;
-                if (!repId) {
-                  setSaleData((prev) => ({ ...prev, representativeId: '', sellerName: '' }));
-                  return;
-                }
-                const rep = representatives.find((r) => r._id === repId);
-                setSaleData((prev) => ({ ...prev, representativeId: repId, sellerName: rep?.name || '' }));
-              }}
-            >
-              <option value="">بدون اختيار (إدخال يدوي)</option>
-              {representatives.map((rep) => (
-                <option key={rep._id} value={rep._id}>
-                  {rep.name}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect<Representative>
+                  value={saleData.representativeId}
+                  selectedLabel={saleData.sellerName}
+                  fetchPage={fetchRepresentativeOptions}
+                  placeholder="بدون اختيار (إدخال يدوي)"
+                  clearLabel="بدون اختيار (إدخال يدوي)"
+                  onChange={(repId, opt) =>
+                    setSaleData((prev) => ({ ...prev, representativeId: repId, sellerName: opt?.raw.name || '' }))
+                  }
+                />
           </div>
 
           <div className="space-y-2">
