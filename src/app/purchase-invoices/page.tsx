@@ -24,6 +24,8 @@ import { PrintInvoice } from '@/components/PrintInvoice';
 import AddPaymentModal from '@/components/purchases/AddPaymentModal';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
+import SearchableSelect from '@/components/ui/SearchableSelect';
+import { fetchSupplierOptions, fetchItemOptions } from '@/lib/selectFetchers';
 import { 
   Table, 
   TableHeader, 
@@ -53,8 +55,8 @@ export default function PurchaseInvoicesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<PurchaseInvoice | null>(null);
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [items, setItems] = useState<Item[]>([]);
+  const [supplierName, setSupplierName] = useState('');
+  const [itemLabels, setItemLabels] = useState<Record<string, string>>({});
   const [invoiceItems, setInvoiceItems] = useState<PurchaseInvoiceItemForm[]>([]);
   const [companyName, setCompanyName] = useState('');
   const [isPrinting, setIsPrinting] = useState(false);
@@ -110,26 +112,6 @@ export default function PurchaseInvoicesPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const fetchSuppliers = async () => {
-    try {
-      const response = await supplierService.getAll({ page: 1, limit: 100 });
-      if (response.status) {
-        setSuppliers(response.data);
-      }
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const fetchItems = async () => {
-    try {
-      const response = await itemService.getAll({ page: 1, limit: 1000 });
-      if (response.status) {
-        setItems(response.data);
-      }
-    } catch (error) {}
   };
 
   const handleExport = async () => {
@@ -197,8 +179,6 @@ export default function PurchaseInvoicesPage() {
   }, [page, debouncedSearch]);
 
   useEffect(() => {
-    fetchSuppliers();
-    fetchItems();
     fetchProfile();
   }, []);
 
@@ -261,34 +241,25 @@ export default function PurchaseInvoicesPage() {
 
   // Add item to invoice
   const addInvoiceItem = () => {
-    if (items.length > 0) {
-      setInvoiceItems(prev => [
-        ...prev,
-        {
-          itemId: items[0]._id,
-          qty: 1,
-          unitCost: items[0].costPrice || 0
-        }
-      ]);
-    }
+    setInvoiceItems(prev => [...prev, { itemId: '', qty: 1, unitCost: 0 }]);
   };
 
   // Update invoice item
   const updateInvoiceItem = (index: number, field: keyof PurchaseInvoiceItemForm, value: number | string) => {
     setInvoiceItems(prev => {
       const newItems = [...prev];
-      if (field === 'itemId' && typeof value === 'string') {
-        const item = items.find(i => i._id === value);
-        if (item) {
-          newItems[index] = {
-            ...newItems[index],
-            itemId: value,
-            unitCost: item.costPrice || 0
-          };
-        }
-      } else {
-        newItems[index] = { ...newItems[index], [field]: Number(value) };
-      }
+      newItems[index] = { ...newItems[index], [field]: Number(value) };
+      return newItems;
+    });
+  };
+
+  // اختيار منتج للسطر: نحفظ اسمه للعرض ونحط سعر التكلفة
+  const selectInvoiceItem = (index: number, product: Item | null) => {
+    if (!product) return;
+    setItemLabels(prev => ({ ...prev, [product._id]: `${product.name} (${product.modelNumber})` }));
+    setInvoiceItems(prev => {
+      const newItems = [...prev];
+      newItems[index] = { ...newItems[index], itemId: product._id, unitCost: product.costPrice || 0 };
       return newItems;
     });
   };
@@ -360,6 +331,8 @@ export default function PurchaseInvoicesPage() {
 
   const resetForm = () => {
     setInvoiceItems([]);
+    setSupplierName('');
+    setItemLabels({});
     setFormData({
       invoiceNumber: '',
       supplierId: '',
@@ -380,6 +353,12 @@ export default function PurchaseInvoicesPage() {
       qty: item.qty,
       unitCost: item.unitCost
     })));
+    setSupplierName(typeof invoice.supplierId === 'string' ? '' : invoice.supplierId.name);
+    const labels: Record<string, string> = {};
+    invoice.items.forEach(item => {
+      if (typeof item.itemId !== 'string' && item.itemId) labels[item.itemId._id] = `${item.itemId.name} (${item.itemId.modelNumber})`;
+    });
+    setItemLabels(labels);
     setFormData({
       invoiceNumber: invoice.invoiceNumber,
       supplierId: typeof invoice.supplierId === 'string' ? invoice.supplierId : invoice.supplierId._id,
@@ -397,8 +376,7 @@ export default function PurchaseInvoicesPage() {
   // Get supplier name
   const getSupplierName = (supplierId: string | Supplier) => {
     if (typeof supplierId === 'string') {
-      const supplier = suppliers.find(s => s._id === supplierId);
-      return supplier?.name || 'غير معروف';
+      return 'غير معروف';
     }
     return supplierId.name;
   };
@@ -659,19 +637,17 @@ export default function PurchaseInvoicesPage() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-300">المورد</label>
-              <select
+              <SearchableSelect<Supplier>
                 required
-                className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none"
                 value={formData.supplierId}
-                onChange={(e) => setFormData({ ...formData, supplierId: e.target.value })}
-              >
-                <option value="">اختر المورد</option>
-                {suppliers.map(supplier => (
-                  <option key={supplier._id} value={supplier._id}>
-                    {supplier.name}
-                  </option>
-                ))}
-              </select>
+                selectedLabel={supplierName}
+                fetchPage={fetchSupplierOptions}
+                placeholder="اختر المورد"
+                onChange={(supplierId, opt) => {
+                  setFormData({ ...formData, supplierId });
+                  setSupplierName(opt?.raw.name || '');
+                }}
+              />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-300">التاريخ</label>
@@ -715,17 +691,14 @@ export default function PurchaseInvoicesPage() {
                     <div key={index} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end bg-gray-900/50 p-4 rounded-xl border border-gray-700">
                       <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-400">المنتج</label>
-                        <select
-                          className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                        <SearchableSelect<Item>
+                          required
                           value={item.itemId}
-                          onChange={(e) => updateInvoiceItem(index, 'itemId', e.target.value)}
-                        >
-                          {items.map(product => (
-                            <option key={product._id} value={product._id}>
-                              {product.name} ({product.modelNumber})
-                            </option>
-                          ))}
-                        </select>
+                          selectedLabel={itemLabels[item.itemId]}
+                          fetchPage={fetchItemOptions}
+                          placeholder="اختر المنتج"
+                          onChange={(_, opt) => selectInvoiceItem(index, opt ? opt.raw : null)}
+                        />
                       </div>
                       <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-400">الكمية</label>
@@ -835,18 +808,17 @@ export default function PurchaseInvoicesPage() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-300">المورد</label>
-              <select
+              <SearchableSelect<Supplier>
                 required
-                className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none"
                 value={formData.supplierId}
-                onChange={(e) => setFormData({ ...formData, supplierId: e.target.value })}
-              >
-                {suppliers.map(supplier => (
-                  <option key={supplier._id} value={supplier._id}>
-                    {supplier.name}
-                  </option>
-                ))}
-              </select>
+                selectedLabel={supplierName}
+                fetchPage={fetchSupplierOptions}
+                placeholder="اختر المورد"
+                onChange={(supplierId, opt) => {
+                  setFormData({ ...formData, supplierId });
+                  setSupplierName(opt?.raw.name || '');
+                }}
+              />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-300">التاريخ</label>
@@ -888,17 +860,14 @@ export default function PurchaseInvoicesPage() {
                     <div key={index} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end bg-gray-900/50 p-4 rounded-xl border border-gray-700">
                       <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-400">المنتج</label>
-                        <select
-                          className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                        <SearchableSelect<Item>
+                          required
                           value={item.itemId}
-                          onChange={(e) => updateInvoiceItem(index, 'itemId', e.target.value)}
-                        >
-                          {items.map(product => (
-                            <option key={product._id} value={product._id}>
-                              {product.name} ({product.modelNumber})
-                            </option>
-                          ))}
-                        </select>
+                          selectedLabel={itemLabels[item.itemId]}
+                          fetchPage={fetchItemOptions}
+                          placeholder="اختر المنتج"
+                          onChange={(_, opt) => selectInvoiceItem(index, opt ? opt.raw : null)}
+                        />
                       </div>
                       <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-400">الكمية</label>
