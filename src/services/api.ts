@@ -33,7 +33,7 @@ export const authService = {
 };
 
 export const itemService = {
-  getAll: async (params?: { page?: number; limit?: number; lowStock?: boolean }) => {
+  getAll: async (params?: { page?: number; limit?: number; lowStock?: boolean; search?: string }) => {
     const response = await axiosInstance.get('/api/items', { params });
     return response.data;
   },
