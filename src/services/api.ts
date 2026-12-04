@@ -254,7 +254,7 @@ export const purchaseInvoiceService = {
 
 // Service for inventory adjustment-related operations
 export const inventoryAdjustmentService = {
-  getAll: async (params?: { page?: number; limit?: number }) => {
+  getAll: async (params?: { page?: number; limit?: number; itemId?: string }) => {
     const response = await axiosInstance.get('/api/inventory-adjustments', { params });
     return response.data;
   },

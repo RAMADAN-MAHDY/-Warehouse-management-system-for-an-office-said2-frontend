@@ -17,6 +17,7 @@ import {
   ShoppingBag,
   MessageSquare,
   GraduationCap,
+  ClipboardCheck,
 } from 'lucide-react';
 
 export const navItems = [
@@ -24,6 +25,7 @@ export const navItems = [
   { name: 'لوحة التحكم', href: '/dashboard', icon: BarChart2 },
   { name: 'الدردشة', href: '/ai', icon: MessageSquare, badge: 'جديد' },
   { name: 'المخزون', href: '/store', icon: LayoutDashboard },
+  { name: 'تسوية المخزون', href: '/stock-adjustments', icon: ClipboardCheck },
   { name: 'المبيعات', href: '/sales', icon: ShoppingCart },
   { name: 'المناديب', href: '/representatives', icon: Users },
   { name: 'العملاء', href: '/clients', icon: User },

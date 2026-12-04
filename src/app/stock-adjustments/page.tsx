@@ -1,0 +1,353 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ClipboardCheck, Loader2, ArrowDownCircle, ArrowUpCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/Button';
+import SearchableSelect from '@/components/ui/SearchableSelect';
+import { fetchItemOptions } from '@/lib/selectFetchers';
+import { inventoryAdjustmentService } from '@/services/api';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
+import { formatCurrency, formatDate, getErrorMessage } from '@/lib/utils';
+import { InventoryAdjustment, Item } from '@/types';
+
+const inputCls =
+  'w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none';
+
+const REASONS = ['تالف', 'فاقد', 'خطأ جرد', 'رصيد افتتاحي', 'أخرى'];
+
+const todayStr = () => {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+};
+
+const PAGE_SIZE = 20;
+
+export default function StockAdjustmentsPage() {
+  // نموذج التسوية
+  const [item, setItem] = useState<Item | null>(null);
+  const [direction, setDirection] = useState<'IN' | 'OUT'>('OUT');
+  const [qty, setQty] = useState('');
+  const [reason, setReason] = useState(REASONS[0]);
+  const [note, setNote] = useState('');
+  const [unitCost, setUnitCost] = useState('');
+  const [date, setDate] = useState(todayStr());
+  const [saving, setSaving] = useState(false);
+
+  // الجدول
+  const [rows, setRows] = useState<InventoryAdjustment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [filterItem, setFilterItem] = useState<Item | null>(null);
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+
+  const qtyNum = Number(qty);
+  const validQty = qty !== '' && Number.isFinite(qtyNum) && qtyNum > 0;
+  const delta = validQty ? (direction === 'IN' ? qtyNum : -qtyNum) : 0;
+  const currentQty = item ? Number(item.quantity) : 0;
+  const afterQty = currentQty + delta;
+  const hasDateFilter = !!(fromDate || toDate);
+
+  const fetchRows = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await inventoryAdjustmentService.getAll({
+        page: hasDateFilter ? 1 : page,
+        limit: hasDateFilter ? 100 : PAGE_SIZE,
+        itemId: filterItem?._id,
+      });
+      if (res.status) {
+        setRows(res.data || []);
+        setTotalPages(hasDateFilter ? 1 : res.pagination?.totalPages || 1);
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'حدث خطأ أثناء جلب التسويات'));
+    } finally {
+      setLoading(false);
+    }
+  }, [page, filterItem, hasDateFilter]);
+
+  useEffect(() => {
+    fetchRows();
+  }, [fetchRows]);
+
+  const visibleRows = useMemo(() => {
+    if (!hasDateFilter) return rows;
+    const from = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : -Infinity;
+    const to = toDate ? new Date(`${toDate}T23:59:59.999`).getTime() : Infinity;
+    return rows.filter((r) => {
+      const t = new Date(r.date).getTime();
+      return t >= from && t <= to;
+    });
+  }, [rows, fromDate, toDate, hasDateFilter]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!item) {
+      toast.error('اختر الصنف أولًا');
+      return;
+    }
+    if (!validQty) {
+      toast.error('اكتب كمية أكبر من صفر');
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload: Partial<InventoryAdjustment> & { itemId: string } = {
+        itemId: item._id,
+        qtyDelta: delta,
+        reason: note.trim() ? `${reason} - ${note.trim()}` : reason,
+      };
+      if (direction === 'IN' && unitCost !== '' && Number(unitCost) >= 0) payload.unitCost = Number(unitCost);
+      if (date && date !== todayStr()) payload.date = new Date(`${date}T12:00:00`).toISOString();
+      const res = await inventoryAdjustmentService.create(payload);
+      if (res.status) {
+        toast.success('تمت تسوية المخزون وتسجيل الحركة');
+        setItem({ ...item, quantity: afterQty });
+        setQty('');
+        setNote('');
+        setUnitCost('');
+        if (page !== 1) setPage(1);
+        else fetchRows();
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'حدث خطأ أثناء التسوية'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-8 animate-in">
+      <div>
+        <h1 className="text-3xl font-bold text-white flex items-center gap-3">
+          <ClipboardCheck className="text-blue-500" />
+          تسوية المخزون
+        </h1>
+        <p className="text-gray-400 mt-1">
+          صحّح كمية صنف (تالف، فاقد، خطأ جرد، رصيد افتتاحي). كل تسوية بتتسجل بحركة وسبب.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="bg-gray-800/50 border border-gray-700 rounded-2xl p-4 sm:p-6 space-y-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-300">الصنف</label>
+            <SearchableSelect<Item>
+              value={item?._id || ''}
+              selectedLabel={item ? `${item.name} (${item.modelNumber})` : undefined}
+              fetchPage={fetchItemOptions}
+              placeholder="ابحث بالاسم أو الموديل"
+              onChange={(_, opt) => setItem(opt ? opt.raw : null)}
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-300">نوع التسوية</label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setDirection('IN')}
+                className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition ${
+                  direction === 'IN'
+                    ? 'bg-green-500/20 border-green-500 text-green-400'
+                    : 'bg-gray-900 border-gray-700 text-gray-400 hover:text-white'
+                }`}
+              >
+                <ArrowDownCircle size={18} /> وارد (زيادة)
+              </button>
+              <button
+                type="button"
+                onClick={() => setDirection('OUT')}
+                className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition ${
+                  direction === 'OUT'
+                    ? 'bg-red-500/20 border-red-500 text-red-400'
+                    : 'bg-gray-900 border-gray-700 text-gray-400 hover:text-white'
+                }`}
+              >
+                <ArrowUpCircle size={18} /> صادر (نقص)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-300">الكمية</label>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              inputMode="decimal"
+              placeholder="مثال: 3"
+              className={inputCls}
+              value={qty}
+              onChange={(e) => setQty(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-300">السبب</label>
+            <select className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)}>
+              {REASONS.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-300">التاريخ</label>
+            <input type="date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-300">ملاحظة (اختياري)</label>
+            <input
+              type="text"
+              maxLength={300}
+              placeholder="تفاصيل إضافية"
+              className={inputCls}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
+          {direction === 'IN' && (
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-300">تكلفة الوحدة (اختياري)</label>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                inputMode="decimal"
+                placeholder="لو اتحددت بتتحسب متوسط التكلفة"
+                className={inputCls}
+                value={unitCost}
+                onChange={(e) => setUnitCost(e.target.value)}
+              />
+            </div>
+          )}
+        </div>
+
+        {item && (
+          <div className="grid grid-cols-2 gap-3 p-3 sm:p-4 bg-gray-900/60 rounded-xl border border-gray-700 text-sm">
+            <div>
+              <p className="text-gray-400">الكمية الحالية</p>
+              <p className="text-xl font-bold text-white">{currentQty}</p>
+            </div>
+            <div>
+              <p className="text-gray-400">الكمية بعد التسوية</p>
+              <p className={`text-xl font-bold ${!validQty ? 'text-gray-500' : afterQty < 0 ? 'text-red-400' : 'text-green-400'}`}>
+                {validQty ? afterQty : '-'}
+              </p>
+              {validQty && afterQty < 0 && <p className="text-xs text-red-400 mt-1">المخزون هيبقى بالسالب.</p>}
+            </div>
+          </div>
+        )}
+
+        <Button type="submit" variant="primary" loading={saving} className="w-full sm:w-auto">
+          تنفيذ التسوية
+        </Button>
+      </form>
+
+      <div className="space-y-4">
+        <h2 className="text-xl font-bold text-white">آخر التسويات</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="space-y-1">
+            <label className="text-sm text-gray-400">الصنف</label>
+            <SearchableSelect<Item>
+              value={filterItem?._id || ''}
+              selectedLabel={filterItem ? `${filterItem.name} (${filterItem.modelNumber})` : undefined}
+              fetchPage={fetchItemOptions}
+              placeholder="كل الأصناف"
+              clearLabel="كل الأصناف"
+              onChange={(_, opt) => {
+                setFilterItem(opt ? opt.raw : null);
+                setPage(1);
+              }}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-sm text-gray-400">من تاريخ</label>
+            <input type="date" className={inputCls} value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+          </div>
+          <div className="space-y-1">
+            <label className="text-sm text-gray-400">إلى تاريخ</label>
+            <input type="date" className={inputCls} value={toDate} onChange={(e) => setToDate(e.target.value)} />
+          </div>
+        </div>
+        {hasDateFilter && (
+          <p className="text-xs text-gray-500">فلتر التاريخ بيشتغل على آخر ١٠٠ تسوية.</p>
+        )}
+
+        {loading ? (
+          <div className="flex justify-center py-12">
+            <Loader2 className="animate-spin text-blue-500" size={36} />
+          </div>
+        ) : (
+          <Table data={visibleRows}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>التاريخ</TableHead>
+                <TableHead>الصنف</TableHead>
+                <TableHead>الكمية</TableHead>
+                <TableHead>التكلفة</TableHead>
+                <TableHead>السبب</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {visibleRows.length > 0 ? (
+                visibleRows.map((r) => {
+                  const it = typeof r.itemId === 'object' && r.itemId ? (r.itemId as Item) : null;
+                  return (
+                    <TableRow key={r._id}>
+                      <TableCell>{formatDate(r.date)}</TableCell>
+                      <TableCell className="font-medium text-white">
+                        {it ? `${it.name} (${it.modelNumber})` : '-'}
+                      </TableCell>
+                      <TableCell className={`font-bold ${r.qtyDelta > 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        {r.qtyDelta > 0 ? '+' : ''}
+                        {r.qtyDelta}
+                      </TableCell>
+                      <TableCell>{r.unitCost ? formatCurrency(r.unitCost) : '-'}</TableCell>
+                      <TableCell>{r.reason || '-'}</TableCell>
+                    </TableRow>
+                  );
+                })
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center py-10 text-gray-500">
+                    مفيش تسويات
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        )}
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between">
+            <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
+              <ChevronRight size={16} className="ml-1" /> السابق
+            </Button>
+            <span className="text-sm text-gray-400">
+              صفحة {page} من {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+            >
+              التالي <ChevronLeft size={16} className="mr-1" />
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
