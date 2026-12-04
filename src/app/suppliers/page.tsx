@@ -29,11 +29,15 @@ import {
 } from '@/components/ui/Table';
 import { formatCurrency, formatDate, getErrorMessage } from '@/lib/utils';
 import Modal from '@/components/ui/Modal';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import SearchInput from '@/components/ui/SearchInput';
 
 export default function SuppliersPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search.trim());
   const [pagination, setPagination] = useState({ totalPages: 1, total: 0 });
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -62,7 +66,7 @@ export default function SuppliersPage() {
   const fetchSuppliers = async () => {
     setLoading(true);
     try {
-      const response = await supplierService.getAll({ page, limit: 10 });
+      const response = await supplierService.getAll({ page, limit: 10, search: debouncedSearch });
       if (response.status) {
         setSuppliers(response.data);
         setPagination(response.pagination);
@@ -76,7 +80,7 @@ export default function SuppliersPage() {
 
   useEffect(() => {
     fetchSuppliers();
-  }, [page]);
+  }, [page, debouncedSearch]);
 
   const handleEdit = (supplier: Supplier) => {
     setEditingSupplier(supplier);
@@ -199,6 +203,12 @@ export default function SuppliersPage() {
           إضافة مورد جديد
         </Button>
       </div>
+
+      <SearchInput
+        value={search}
+        onChange={(value) => { setSearch(value); setPage(1); }}
+        placeholder="ابحث عن مورد بالاسم أو رقم التليفون..."
+      />
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
