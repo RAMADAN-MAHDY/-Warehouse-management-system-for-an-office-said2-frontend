@@ -29,6 +29,8 @@ interface SearchableSelectProps<T = unknown> {
   clearLabel?: string;
   required?: boolean;
   disabled?: boolean;
+  /** قائمة أعرض من الحقل (للحقول الضيقة زي سطور المنتجات) */
+  wideMenu?: boolean;
 }
 
 const INPUT_CLASS =
@@ -43,6 +45,7 @@ export default function SearchableSelect<T = unknown>({
   clearLabel,
   required,
   disabled,
+  wideMenu,
 }: SearchableSelectProps<T>) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -127,7 +130,7 @@ export default function SearchableSelect<T = unknown>({
         />
       )}
       {open && (
-        <div className="absolute top-full mt-2 w-full bg-gray-800 border border-gray-700 rounded-xl shadow-2xl z-30">
+        <div className={`absolute top-full mt-2 right-0 bg-gray-800 ${wideMenu ? 'w-72 max-w-[85vw]' : 'w-full'} border border-gray-700 rounded-xl shadow-2xl z-30`}>
           <div className="p-2 border-b border-gray-700 relative">
             <Search size={16} className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             <input
@@ -159,8 +162,8 @@ export default function SearchableSelect<T = unknown>({
                   opt.value === value ? 'bg-gray-700/60' : ''
                 }`}
               >
-                <span className="text-white">{opt.label}</span>
-                {opt.hint && <span className="text-xs text-gray-400 shrink-0">{opt.hint}</span>}
+                <span className="text-white text-sm">{opt.label}</span>
+                {opt.hint && <span className="text-xs text-gray-400 shrink-0 whitespace-nowrap">{opt.hint}</span>}
               </button>
             ))}
             {loading && <div className="px-4 py-3 text-center text-sm text-gray-400">جاري التحميل...</div>}
