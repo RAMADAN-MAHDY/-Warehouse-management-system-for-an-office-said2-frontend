@@ -5,12 +5,13 @@ import { useRouter } from 'next/navigation';
 import { authService } from '@/services/api';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { UserPlus, User, Lock, Loader2, CheckCircle2 } from 'lucide-react';
+import { UserPlus, User, Lock, Loader2, CheckCircle2, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
     username: '',
+    email: '',
     password: '',
     confirmPassword: '',
     companyName: ''
@@ -29,6 +30,7 @@ export default function RegisterPage() {
     try {
       const response = await authService.register({
         username: formData.username,
+        email: formData.email.trim(),
         password: formData.password,
         companyName: formData.companyName
       });
@@ -108,6 +110,26 @@ export default function RegisterPage() {
                   onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                 />
               </div>
+            </div>
+
+            {/* email */}
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-2">البريد الإلكتروني</label>
+              <div className="relative">
+                <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-gray-500">
+                  <Mail size={18} />
+                </div>
+                <input
+                  type="email"
+                  required
+                  dir="ltr"
+                  className="block w-full pr-10 pl-3 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none transition text-right"
+                  placeholder="example@email.com"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                />
+              </div>
+              <p className="text-xs text-gray-500 mt-1">هنستخدمه لاسترجاع كلمة المرور لو نسيتها.</p>
             </div>
 
             <div>

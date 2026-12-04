@@ -10,6 +10,18 @@ export const authService = {
     const response = await axiosInstance.post('/api/auth/register', userData);
     return response.data;
   },
+  forgotPassword: async (email: string) => {
+    const response = await axiosInstance.post('/api/auth/forgot-password', { email });
+    return response.data;
+  },
+  validateResetToken: async (token: string) => {
+    const response = await axiosInstance.get('/api/auth/reset-password/validate', { params: { token } });
+    return response.data;
+  },
+  resetPassword: async (token: string, password: string) => {
+    const response = await axiosInstance.post('/api/auth/reset-password', { token, password });
+    return response.data;
+  },
   getProfile: async () => {
     const response = await axiosInstance.get('/api/auth/me');
     return response.data;
