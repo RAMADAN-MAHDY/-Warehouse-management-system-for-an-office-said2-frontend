@@ -38,6 +38,20 @@ import Modal from '@/components/ui/Modal';
 import { PrintInvoice } from '@/components/PrintInvoice';
 import AddSalePaymentModal, { GroupPaymentTarget } from '@/components/sales/AddSalePaymentModal';
 
+// صافي قيمة السطر بعد خصم المرتجعات
+const saleNetTotal = (sale: SaleInvoice) =>
+  Number((sale.netTotal ?? (sale.total - (sale.returnedAmount || 0))).toFixed(2));
+
+// المتبقي على السطر = الإجمالي - المدفوع - المرتجع
+const saleRemaining = (sale: SaleInvoice) =>
+  Number(
+    (sale.remainingAmount ?? (sale.total - (sale.paidAmount || 0) - (sale.returnedAmount || 0))).toFixed(2)
+  );
+
+// الكمية اللي لسه ينفع ترجع
+const saleReturnableQty = (sale: SaleInvoice) =>
+  Math.max(0, Number(sale.quantity) - Number(sale.returnedQuantity || 0));
+
 export default function SalesPage() {
   const [sales, setSales] = useState<SaleInvoice[]>([]);
   const [loading, setLoading] = useState(true);
@@ -613,10 +627,27 @@ export default function SalesPage() {
                         <TableCell className="text-gray-300">{representatives.find(r => r._id === sale.representativeId)?.name || sale.sellerName || '-'}</TableCell>
                         <TableCell className="text-gray-300">{(sale.clientId as any)?.name || clients.find(c => c._id === sale.clientId)?.name || (sale as any).clientName || '-'}</TableCell>
                         <TableCell>{sale.name}</TableCell>
-                        <TableCell>{sale.quantity}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1.5">
+                            <span>{sale.quantity}</span>
+                            {(sale.returnedQuantity || 0) > 0 && (
+                              <span
+                                className="px-1.5 py-0.5 rounded-md bg-orange-900/40 text-orange-300 border border-orange-800/50 text-[10px] whitespace-nowrap"
+                                title="الكمية المرتجعة"
+                              >
+                                مرتجع {sale.returnedQuantity}
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell>{formatCurrency(sale.price)}</TableCell>
                         <TableCell className="font-bold text-green-400">
-                          {formatCurrency(sale.total)}
+                          {formatCurrency(saleNetTotal(sale))}
+                          {(sale.returnedAmount || 0) > 0 && (
+                            <span className="block text-[10px] font-normal text-orange-300">
+                              بعد خصم مرتجع {formatCurrency(sale.returnedAmount || 0)}
+                            </span>
+                          )}
                         </TableCell>
                         <TableCell>{formatCurrency(sale.paidAmount || 0)}</TableCell>
                         <TableCell>
@@ -638,7 +669,7 @@ export default function SalesPage() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              disabled={(sale.paidAmount || 0) >= sale.total}
+                              disabled={saleRemaining(sale) <= 0}
                               onClick={() => {
                                 setGroupPaymentTarget(null);
                                 setSelectedSaleForPayment(sale);
@@ -663,7 +694,7 @@ export default function SalesPage() {
                               size="icon"
                               onClick={() => {
                                 setReturningSale(sale);
-                                setReturnData({ quantity: sale.quantity, reason: '' });
+                                setReturnData({ quantity: saleReturnableQty(sale) || 1, reason: '' });
                                 setIsReturnModalOpen(true);
                               }}
                               className="text-orange-400 hover:text-orange-300 hover:bg-orange-900/20"
@@ -682,7 +713,7 @@ export default function SalesPage() {
                                   clientId: typeof sale.clientId === 'object' && sale.clientId !== null ? (sale.clientId as any)._id : (sale.clientId as string) || '',
                                   clientName: typeof sale.clientId === 'object' ? '' : sale.clientName || '',
                                   quantity: sale.quantity,
-                                  price: sale.price,
+                                  price: Number(Number(sale.price).toFixed(2)),
                                   representativeId: sale.representativeId || '',
                                   paidAmount: sale.paidAmount || 0
                                 });
@@ -708,9 +739,17 @@ export default function SalesPage() {
                     const invoices = entry.invoices;
                     const groupId = entry.groupId;
                     const isExpanded = expandedGroupIds.includes(groupId);
-                    const totalGrand = invoices.reduce((sum, i) => sum + i.total, 0);
-                    const totalPaid = invoices.reduce((sum, i) => sum + (i.paidAmount || 0), 0);
-                    const groupStatus = totalPaid >= totalGrand ? 'paid' : totalPaid > 0 ? 'partial' : 'unpaid';
+                    const totalGrand = Number(
+                      invoices.reduce((sum, i) => sum + saleNetTotal(i), 0).toFixed(2)
+                    );
+                    const totalPaid = Number(
+                      invoices.reduce((sum, i) => sum + (i.paidAmount || 0), 0).toFixed(2)
+                    );
+                    const groupReturned = Number(
+                      invoices.reduce((sum, i) => sum + (i.returnedAmount || 0), 0).toFixed(2)
+                    );
+                    const groupStatus =
+                      totalPaid + 0.005 >= totalGrand ? 'paid' : totalPaid > 0 ? 'partial' : 'unpaid';
 
                     let statusClass = '';
                     let statusLabel = '';
@@ -756,7 +795,14 @@ export default function SalesPage() {
                           <TableCell className="text-gray-300 font-semibold">{invoices.map(i => i.name).join('، ')}</TableCell>
                           <TableCell className="font-semibold">{totalQty}</TableCell>
                           <TableCell className="text-gray-500">-</TableCell>
-                          <TableCell className="font-bold text-green-400">{formatCurrency(totalGrand)}</TableCell>
+                          <TableCell className="font-bold text-green-400">
+                            {formatCurrency(totalGrand)}
+                            {groupReturned > 0 && (
+                              <span className="block text-[10px] font-normal text-orange-300">
+                                بعد خصم مرتجع {formatCurrency(groupReturned)}
+                              </span>
+                            )}
+                          </TableCell>
                           <TableCell className="font-semibold text-green-300">{formatCurrency(totalPaid)}</TableCell>
                           <TableCell>
                             <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusClass}`}>
@@ -768,7 +814,7 @@ export default function SalesPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                disabled={totalPaid >= totalGrand}
+                                disabled={totalPaid + 0.005 >= totalGrand}
                                 onClick={() => {
                                   setSelectedSaleForPayment(null);
                                   setGroupPaymentTarget({
@@ -824,9 +870,28 @@ export default function SalesPage() {
                               <TableCell className="text-gray-500">-</TableCell>
                               <TableCell className="text-gray-500">-</TableCell>
                               <TableCell className="text-white font-medium">{inv.name}</TableCell>
-                              <TableCell className="text-gray-200">{inv.quantity}</TableCell>
+                              <TableCell className="text-gray-200">
+                                <div className="flex items-center gap-1.5">
+                                  <span>{inv.quantity}</span>
+                                  {(inv.returnedQuantity || 0) > 0 && (
+                                    <span
+                                      className="px-1.5 py-0.5 rounded-md bg-orange-900/40 text-orange-300 border border-orange-800/50 text-[10px] whitespace-nowrap"
+                                      title="الكمية المرتجعة"
+                                    >
+                                      مرتجع {inv.returnedQuantity}
+                                    </span>
+                                  )}
+                                </div>
+                              </TableCell>
                               <TableCell className="text-gray-300">{formatCurrency(inv.price)}</TableCell>
-                              <TableCell className="font-bold text-green-400">{formatCurrency(inv.total)}</TableCell>
+                              <TableCell className="font-bold text-green-400">
+                                {formatCurrency(saleNetTotal(inv))}
+                                {(inv.returnedAmount || 0) > 0 && (
+                                  <span className="block text-[10px] font-normal text-orange-300">
+                                    بعد خصم مرتجع {formatCurrency(inv.returnedAmount || 0)}
+                                  </span>
+                                )}
+                              </TableCell>
                               <TableCell className="text-gray-300">{formatCurrency(inv.paidAmount || 0)}</TableCell>
                               <TableCell>
                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${subStatusClass}`}>
@@ -858,7 +923,7 @@ export default function SalesPage() {
                                     size="icon"
                                     onClick={() => {
                                       setReturningSale(inv);
-                                      setReturnData({ quantity: inv.quantity, reason: '' });
+                                      setReturnData({ quantity: saleReturnableQty(inv) || 1, reason: '' });
                                       setIsReturnModalOpen(true);
                                     }}
                                     className="text-orange-400 hover:text-orange-300 hover:bg-orange-900/20 w-7 h-7"

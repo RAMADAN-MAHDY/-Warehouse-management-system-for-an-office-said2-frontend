@@ -37,9 +37,14 @@ export default function AddSalePaymentModal({
   const [referenceNumber, setReferenceNumber] = useState('');
   const [note, setNote] = useState('');
 
-  const totalVal = groupTarget ? groupTarget.total : sale ? sale.total : 0;
+  // الإجمالي بعد خصم المرتجعات، والمتبقي مقرّب لأقرب قرشين
+  const totalVal = groupTarget
+    ? groupTarget.total
+    : sale
+    ? sale.netTotal ?? (sale.total - (sale.returnedAmount || 0))
+    : 0;
   const paidVal = groupTarget ? groupTarget.paidAmount : sale ? (sale.paidAmount || 0) : 0;
-  const remainingDebt = Math.max(0, totalVal - paidVal);
+  const remainingDebt = Math.max(0, Number((totalVal - paidVal).toFixed(2)));
 
   const titleText = groupTarget
     ? `تسجيل دفعة للمجموعة (${groupTarget.title || groupTarget.groupId})`

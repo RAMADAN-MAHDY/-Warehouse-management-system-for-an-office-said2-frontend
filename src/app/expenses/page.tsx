@@ -23,7 +23,7 @@ import {
   TableHead, 
   TableCell 
 } from '@/components/ui/Table';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, getErrorMessage } from '@/lib/utils';
 import Modal from '@/components/ui/Modal';
 
 
@@ -112,7 +112,7 @@ export default function ExpensesPage() {
         fetchExpenses();
       }
     } catch (error) {
-      toast.error('حدث خطأ أثناء الحفظ');
+      toast.error(getErrorMessage(error, 'حدث خطأ أثناء الحفظ'));
     } finally {
       setFormLoading(false);
     }

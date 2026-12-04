@@ -39,6 +39,12 @@ export interface SaleInvoice {
   costPrice: number;
   total: number;
   paidAmount: number;
+  // المرتجعات على السطر
+  returnedQuantity?: number;
+  returnedAmount?: number;
+  // قيم محسوبة بترجع من السيرفر (بعد خصم المرتجعات)
+  netTotal?: number;
+  remainingAmount?: number;
   paymentStatus: 'paid' | 'partial' | 'unpaid';
   customerId: string;
   invoiceGroupId?: string | null;
