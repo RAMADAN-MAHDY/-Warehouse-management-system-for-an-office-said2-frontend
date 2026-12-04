@@ -38,6 +38,7 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import Modal from '@/components/ui/Modal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import SearchInput from '@/components/ui/SearchInput';
+import NewItemInlineModal from '@/components/purchases/NewItemInlineModal';
 
 interface PurchaseInvoiceItemForm {
   itemId: string;
@@ -59,6 +60,7 @@ export default function PurchaseInvoicesPage() {
   const [itemLabels, setItemLabels] = useState<Record<string, string>>({});
   const [invoiceItems, setInvoiceItems] = useState<PurchaseInvoiceItemForm[]>([]);
   const [companyName, setCompanyName] = useState('');
+  const [isNewItemOpen, setIsNewItemOpen] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const [printingData, setPrintingData] = useState<PurchaseInvoice | null>(null);
 
@@ -262,6 +264,12 @@ export default function PurchaseInvoicesPage() {
       newItems[index] = { ...newItems[index], itemId: product._id, unitCost: product.costPrice || 0 };
       return newItems;
     });
+  };
+
+  // صنف اتعمل من جوه الفاتورة: يتضاف كسطر جديد على طول بسعر تكلفته
+  const handleInlineItemCreated = (product: Item) => {
+    setItemLabels(prev => ({ ...prev, [product._id]: `${product.name} (${product.modelNumber})` }));
+    setInvoiceItems(prev => [...prev, { itemId: product._id, qty: 1, unitCost: product.costPrice || 0 }]);
   };
 
   // Remove item from invoice
@@ -676,10 +684,16 @@ export default function PurchaseInvoicesPage() {
           <div className="space-y-4 border-t border-gray-700 pt-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-medium text-white">المنتجات</h3>
-              <Button type="button" variant="secondary" onClick={addInvoiceItem}>
-                <Plus size={16} className="ml-1" />
-                إضافة منتج
-              </Button>
+              <div className="flex gap-2">
+                <Button type="button" variant="secondary" onClick={() => setIsNewItemOpen(true)}>
+                  <Plus size={16} className="ml-1" />
+                  صنف جديد
+                </Button>
+                <Button type="button" variant="secondary" onClick={addInvoiceItem}>
+                  <Plus size={16} className="ml-1" />
+                  إضافة منتج
+                </Button>
+              </div>
             </div>
 
             {invoiceItems.length === 0 ? (
@@ -846,10 +860,16 @@ export default function PurchaseInvoicesPage() {
           <div className="space-y-4 border-t border-gray-700 pt-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-medium text-white">المنتجات</h3>
-              <Button type="button" variant="secondary" onClick={addInvoiceItem}>
-                <Plus size={16} className="ml-1" />
-                إضافة منتج
-              </Button>
+              <div className="flex gap-2">
+                <Button type="button" variant="secondary" onClick={() => setIsNewItemOpen(true)}>
+                  <Plus size={16} className="ml-1" />
+                  صنف جديد
+                </Button>
+                <Button type="button" variant="secondary" onClick={addInvoiceItem}>
+                  <Plus size={16} className="ml-1" />
+                  إضافة منتج
+                </Button>
+              </div>
             </div>
 
             {invoiceItems.length === 0 ? (
@@ -1077,6 +1097,13 @@ export default function PurchaseInvoicesPage() {
         onClose={() => setIsAddPaymentModalOpen(false)}
         invoice={selectedInvoiceForPayments}
         onSuccess={handlePaymentSuccess}
+      />
+
+      <NewItemInlineModal
+        isOpen={isNewItemOpen}
+        onClose={() => setIsNewItemOpen(false)}
+        defaultSupplierName={supplierName}
+        onCreated={handleInlineItemCreated}
       />
 
       {isPrinting && printingData && (

@@ -201,7 +201,10 @@ export default function DashboardPage() {
     try {
       let response;
       if (editingItem) {
-        response = await itemService.update(editingItem._id, formData);
+        // الكمية للقراءة فقط في التعديل: بتتغير من فاتورة شراء أو تسوية مخزون
+        const editData: Partial<typeof formData> = { ...formData };
+        delete editData.quantity;
+        response = await itemService.update(editingItem._id, editData);
       } else {
         response = await itemService.create(formData);
       }
@@ -632,12 +635,16 @@ export default function DashboardPage() {
               <label className="text-sm font-medium text-gray-300">الكمية</label>
               <input
                 type="number"
-                required
+                required={!editingItem}
                 min="1"
-                className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                readOnly={!!editingItem}
+                className={`w-full px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none${editingItem ? ' opacity-60 cursor-not-allowed' : ''}`}
                 value={formData.quantity || ''}
                 onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value) || 0 })}
               />
+              {editingItem && (
+                <p className="text-xs text-gray-500">الكمية بتتغير من فاتورة شراء أو تسوية المخزون.</p>
+              )}
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-300">سعر الوحدة</label>
