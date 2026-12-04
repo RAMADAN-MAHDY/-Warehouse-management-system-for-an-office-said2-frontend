@@ -175,8 +175,8 @@ export default function DashboardPage() {
         setItems(items.filter(item => item._id !== id));
         toast.success('تم الحذف بنجاح');
       }
-    } catch (error) {
-      toast.error('فشل الحذف');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'فشل الحذف');
     }
   };
 

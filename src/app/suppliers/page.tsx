@@ -102,8 +102,8 @@ export default function SuppliersPage() {
         toast.success('تم الحذف بنجاح');
         fetchSuppliers();
       }
-    } catch (error) {
-      toast.error('فشل الحذف');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'فشل الحذف');
     }
   };
 
