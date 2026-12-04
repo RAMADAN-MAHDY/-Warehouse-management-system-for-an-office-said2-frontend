@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { GraduationCap } from 'lucide-react';
+import { tutorialVideos } from '@/lib/tutorialVideos';
 import { 
   ShieldCheck, 
   BarChart2, 
@@ -209,6 +211,26 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+
+      {tutorialVideos.length > 0 && (
+        <section className="px-4 pb-10">
+          <div className="max-w-4xl mx-auto">
+            <Link
+              href="/learn"
+              className="flex items-center gap-4 rounded-2xl border border-[#E4DED2] bg-[#F5F2EC] p-5 text-[#2B3A3F] shadow-lg transition-colors hover:bg-white"
+            >
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#3E6B68]/10 text-[#3E6B68]">
+                <GraduationCap size={26} />
+              </span>
+              <span className="flex-1 text-right">
+                <span className="block text-lg font-bold">تعلّم النظام بالفيديو</span>
+                <span className="block text-sm text-[#6B7C80]">{tutorialVideos.length} فيديو خطوة بخطوة، من أول دخول لحد التقارير</span>
+              </span>
+              <span className="rounded-xl bg-[#3E6B68] px-4 py-2 text-sm font-medium text-white">شاهد الآن</span>
+            </Link>
+          </div>
+        </section>
+      )}
 
       <AIFeatureShowcase />
 

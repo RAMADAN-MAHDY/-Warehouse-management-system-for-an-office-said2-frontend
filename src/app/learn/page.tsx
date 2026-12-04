@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { GraduationCap, PlayCircle } from 'lucide-react';
@@ -14,24 +14,21 @@ function LearnContent() {
   const index = Math.max(0, videos.findIndex((v) => v.id === params.get('v')));
   const current = videos[index];
 
-  // على الموبايل: الفيديو يثبت فوق أثناء السكرول (sticky و fixed مش بيشتغلوا هنا لأن الـ layout فيه overflow-x: hidden و animation، فبنحرك الفيديو بالسكرول)
-  const slotRef = useRef<HTMLDivElement>(null);
-  const [offset, setOffset] = useState(0);
+  // الـ layout المشترك فيه overflow-x: hidden وأنيميشن، وده بيكسر sticky. هنا بس (وبنرجعه بعد ما نسيب الصفحة)
+  // بنخليه clip عشان sticky يشتغل من غير رعشة، من غير ما نعدل في ملف الـ layout.
   useEffect(() => {
-    const onScroll = () => {
-      if (!slotRef.current) return;
-      const top = slotRef.current.getBoundingClientRect().top;
-      setOffset(window.innerWidth < 1024 && top < 56 ? 56 - top : 0);
+    const main = document.querySelector('main') as HTMLElement | null;
+    const wrap = main?.parentElement as HTMLElement | null;
+    const saved = [main, wrap].map((el) => el && { o: el.style.overflowX, a: el.style.animation });
+    [main, wrap].forEach((el) => { if (el) { el.style.overflowX = 'clip'; el.style.animation = 'none'; } });
+    return () => {
+      [main, wrap].forEach((el, i) => { if (el && saved[i]) { el.style.overflowX = saved[i]!.o; el.style.animation = saved[i]!.a; } });
     };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); };
   }, []);
 
   if (!videos.length) {
     return (
-      <div className="rounded-3xl bg-[#F5F2EC] text-[#2B3A3F] p-10 text-center border border-[#E4DED2]">
+      <div className="-m-4 lg:-m-8 min-h-screen bg-[#F5F2EC] text-[#2B3A3F] p-10 text-center">
         <GraduationCap className="mx-auto mb-4 text-[#3E6B68]" size={40} />
         <h1 className="text-xl font-bold mb-2">شرح النظام</h1>
         <p className="text-[#6B7C80]">فيديوهات الشرح هتتضاف هنا قريبًا.</p>
@@ -40,8 +37,8 @@ function LearnContent() {
   }
 
   return (
-    <div dir="rtl" className="mt-12 lg:mt-0 rounded-3xl bg-[#F5F2EC] text-[#2B3A3F] p-4 sm:p-8 shadow-xl border border-[#E4DED2]">
-      <header className="flex items-center gap-3 mb-6">
+    <div dir="rtl" className="-m-4 lg:-m-8 min-h-screen bg-[#F5F2EC] px-4 pb-6 pt-4 text-[#2B3A3F] lg:p-8 shadow-[0_0_0_100vmax_#F5F2EC] [clip-path:inset(0_-100vmax)]">
+      <header className="relative z-40 mb-3 flex items-center gap-3 pt-12 lg:mb-6 lg:pt-0">
         <span className="grid place-items-center h-11 w-11 rounded-2xl bg-[#3E6B68]/10 text-[#3E6B68]">
           <GraduationCap size={24} />
         </span>
@@ -51,11 +48,10 @@ function LearnContent() {
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[20rem_1fr]">
+      <div className="grid gap-3 lg:grid-cols-[35fr_65fr] lg:gap-6">
         <section className="min-w-0 max-lg:contents">
-          <div ref={slotRef} className="max-lg:h-[calc((100vw-4rem-2px)*9/16)] lg:h-auto">
-          <div style={offset ? { position: 'relative', top: offset, zIndex: 30 } : undefined} className={cn(offset > 0 && 'max-lg:rounded-2xl max-lg:bg-[#F5F2EC] max-lg:pb-2 max-lg:shadow-lg')}>
-          <div className="aspect-video w-full overflow-hidden rounded-2xl bg-[#E9E4D9] shadow-md ring-1 ring-[#E4DED2]">
+          <div className="max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mx-4 max-lg:-mt-14 max-lg:bg-[#F5F2EC] max-lg:pb-2 max-lg:pt-14">
+          <div className="aspect-video w-full overflow-hidden max-lg:rounded-none lg:rounded-2xl bg-[#E9E4D9] shadow-md ring-1 ring-[#E4DED2]">
             <iframe
               key={current.youtubeId}
               className="h-full w-full"
@@ -64,7 +60,6 @@ function LearnContent() {
               allow="accelerometer; encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen
             />
-          </div>
           </div>
           </div>
           <h2 className="lg:mt-4 text-lg font-bold leading-relaxed">{current.title}</h2>
@@ -82,7 +77,7 @@ function LearnContent() {
           </div>
         </section>
 
-        <aside className="lg:order-first rounded-2xl border border-[#E4DED2] bg-white/70 p-2 max-h-[34rem] overflow-y-auto">
+        <aside className="lg:order-first rounded-2xl border border-[#E4DED2] bg-white/70 p-2 lg:max-h-[40rem] overflow-y-auto">
           {videos.map((v, i) => (
             <button
               key={v.id}
