@@ -46,7 +46,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     if (!loading) {
       const isAuthPage = pathname === '/login' || pathname === '/register' || pathname === '/' || 
-                     pathname === '/privacy-policy' || pathname === '/terms-of-use' || pathname === '/contact-us';
+                     pathname === '/privacy-policy' || pathname === '/terms-of-use' || pathname === '/contact-us' ||
+                     pathname === '/forgot-password' || pathname === '/reset-password';
       
       const isSubscriptionPage = pathname === '/subscription';
 
@@ -71,7 +72,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   }
 
   const isAuthPage = pathname === '/login' || pathname === '/register' || pathname === '/' || 
-                     pathname === '/privacy-policy' || pathname === '/terms-of-use' || pathname === '/contact-us';
+                     pathname === '/privacy-policy' || pathname === '/terms-of-use' || pathname === '/contact-us' ||
+                     pathname === '/forgot-password' || pathname === '/reset-password';
 
 
   if (isAuthPage) {

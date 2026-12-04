@@ -96,6 +96,11 @@ export default function LoginPage() {
                   required
                 />
               </div>
+              <div className="mt-2 text-left">
+                <Link href="/forgot-password" className="text-sm text-blue-400 hover:text-blue-300 transition">
+                  نسيت كلمة المرور؟
+                </Link>
+              </div>
             </div>
 
             <button
