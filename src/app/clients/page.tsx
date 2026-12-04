@@ -39,6 +39,8 @@ import Modal from '@/components/ui/Modal';
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface ClientBalance {
   totalInvoiced: number;
+  totalReturns?: number;
+  netInvoiced?: number;
   totalPaid: number;
   totalRemaining: number;
   invoiceCount: number;
@@ -283,7 +285,10 @@ function ClientBalanceModal({
                       </thead>
                       <tbody>
                         {data.invoices.map((inv) => {
-                          const remaining = inv.total - inv.paidAmount;
+                          // المتبقي على السطر بعد خصم المرتجعات
+                          const returnedAmount = inv.returnedAmount || 0;
+                          const remaining =
+                            inv.remainingAmount ?? (inv.total - inv.paidAmount - returnedAmount);
                           const status = paymentStatusConfig[inv.paymentStatus] ?? paymentStatusConfig['unpaid'];
                           return (
                             <tr
@@ -295,8 +300,27 @@ function ClientBalanceModal({
                                 <div>{inv.name}</div>
                                 {inv.modelNumber && <div className="text-xs text-gray-400 font-mono">{inv.modelNumber}</div>}
                               </td>
-                              <td className="px-4 py-3 text-gray-300">{inv.quantity}</td>
-                              <td className="px-4 py-3 text-blue-300 font-semibold">{formatCurrency(inv.total)}</td>
+                              <td className="px-4 py-3 text-gray-300">
+                                <div className="flex items-center gap-1.5">
+                                  <span>{inv.quantity}</span>
+                                  {(inv.returnedQuantity || 0) > 0 && (
+                                    <span
+                                      className="px-1.5 py-0.5 rounded-md bg-orange-900/40 text-orange-300 border border-orange-800/50 text-[10px] whitespace-nowrap"
+                                      title="الكمية المرتجعة"
+                                    >
+                                      مرتجع {inv.returnedQuantity}
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-blue-300 font-semibold">
+                                {formatCurrency(inv.netTotal ?? (inv.total - returnedAmount))}
+                                {returnedAmount > 0 && (
+                                  <div className="text-[10px] font-normal text-orange-300">
+                                    بعد خصم مرتجع {formatCurrency(returnedAmount)}
+                                  </div>
+                                )}
+                              </td>
                               <td className="px-4 py-3 text-emerald-400">{formatCurrency(inv.paidAmount)}</td>
                               <td className="px-4 py-3 font-medium">
                                 <span className={remaining > 0 ? 'text-red-400' : 'text-gray-400'}>
