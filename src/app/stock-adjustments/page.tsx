@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ClipboardCheck, Loader2, ArrowDownCircle, ArrowUpCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ClipboardCheck, Loader2, ArrowDownCircle, ArrowUpCircle, History, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import SearchableSelect from '@/components/ui/SearchableSelect';
@@ -23,8 +24,6 @@ const todayStr = () => {
   return `${d.getFullYear()}-${m}-${day}`;
 };
 
-const PAGE_SIZE = 20;
-
 export default function StockAdjustmentsPage() {
   // نموذج التسوية
   const [item, setItem] = useState<Item | null>(null);
@@ -39,51 +38,62 @@ export default function StockAdjustmentsPage() {
   // الجدول
   const [rows, setRows] = useState<InventoryAdjustment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [filterItem, setFilterItem] = useState<Item | null>(null);
+  const [search, setSearch] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const qtyNum = Number(qty);
   const validQty = qty !== '' && Number.isFinite(qtyNum) && qtyNum > 0;
   const delta = validQty ? (direction === 'IN' ? qtyNum : -qtyNum) : 0;
   const currentQty = item ? Number(item.quantity) : 0;
   const afterQty = currentQty + delta;
-  const hasDateFilter = !!(fromDate || toDate);
-
   const fetchRows = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await inventoryAdjustmentService.getAll({
-        page: hasDateFilter ? 1 : page,
-        limit: hasDateFilter ? 100 : PAGE_SIZE,
-        itemId: filterItem?._id,
-      });
-      if (res.status) {
-        setRows(res.data || []);
-        setTotalPages(hasDateFilter ? 1 : res.pagination?.totalPages || 1);
-      }
+      const res = await inventoryAdjustmentService.getAll({ page: 1, limit: 100 });
+      if (res.status) setRows(res.data || []);
     } catch (error) {
       toast.error(getErrorMessage(error, 'حدث خطأ أثناء جلب التسويات'));
     } finally {
       setLoading(false);
     }
-  }, [page, filterItem, hasDateFilter]);
+  }, []);
 
   useEffect(() => {
     fetchRows();
   }, [fetchRows]);
 
+  // منع تمرير الصفحة اللي ورا النافذة على الموبايل
+  useEffect(() => {
+    if (!historyOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [historyOpen]);
+
+  const hasFilter = !!(search.trim() || fromDate || toDate);
+  const clearFilters = () => {
+    setSearch('');
+    setFromDate('');
+    setToDate('');
+  };
+
   const visibleRows = useMemo(() => {
-    if (!hasDateFilter) return rows;
+    const q = search.trim().toLowerCase();
     const from = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : -Infinity;
     const to = toDate ? new Date(`${toDate}T23:59:59.999`).getTime() : Infinity;
     return rows.filter((r) => {
       const t = new Date(r.date).getTime();
-      return t >= from && t <= to;
+      if (t < from || t > to) return false;
+      if (!q) return true;
+      const it = typeof r.itemId === 'object' && r.itemId ? (r.itemId as Item) : null;
+      const hay = `${it?.name || ''} ${it?.modelNumber || ''} ${r.reason || ''}`.toLowerCase();
+      return hay.includes(q);
     });
-  }, [rows, fromDate, toDate, hasDateFilter]);
+  }, [rows, search, fromDate, toDate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,8 +121,7 @@ export default function StockAdjustmentsPage() {
         setQty('');
         setNote('');
         setUnitCost('');
-        if (page !== 1) setPage(1);
-        else fetchRows();
+        fetchRows();
       }
     } catch (error) {
       toast.error(getErrorMessage(error, 'حدث خطأ أثناء التسوية'));
@@ -120,6 +129,40 @@ export default function StockAdjustmentsPage() {
       setSaving(false);
     }
   };
+
+  const filters = (
+    <div className="space-y-3">
+      <div className="relative">
+        <Search size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
+        <input
+          type="text"
+          placeholder="ابحث بالصنف (اسم أو كود) أو السبب"
+          className={`${inputCls} pr-10`}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+        <div className="space-y-1">
+          <label className="text-sm text-gray-400">من تاريخ</label>
+          <input type="date" className={inputCls} value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+        </div>
+        <div className="space-y-1">
+          <label className="text-sm text-gray-400">إلى تاريخ</label>
+          <input type="date" className={inputCls} value={toDate} onChange={(e) => setToDate(e.target.value)} />
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={clearFilters}
+          disabled={!hasFilter}
+          className="col-span-2 md:col-span-1"
+        >
+          مسح الفلتر
+        </Button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-8 animate-in">
@@ -254,36 +297,20 @@ export default function StockAdjustmentsPage() {
         </Button>
       </form>
 
-      <div className="space-y-4">
-        <h2 className="text-xl font-bold text-white">آخر التسويات</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="space-y-1">
-            <label className="text-sm text-gray-400">الصنف</label>
-            <SearchableSelect<Item>
-              value={filterItem?._id || ''}
-              selectedLabel={filterItem ? `${filterItem.name} (${filterItem.modelNumber})` : undefined}
-              fetchPage={fetchItemOptions}
-              placeholder="كل الأصناف"
-              clearLabel="كل الأصناف"
-              onChange={(_, opt) => {
-                setFilterItem(opt ? opt.raw : null);
-                setPage(1);
-              }}
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="text-sm text-gray-400">من تاريخ</label>
-            <input type="date" className={inputCls} value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <label className="text-sm text-gray-400">إلى تاريخ</label>
-            <input type="date" className={inputCls} value={toDate} onChange={(e) => setToDate(e.target.value)} />
-          </div>
-        </div>
-        {hasDateFilter && (
-          <p className="text-xs text-gray-500">فلتر التاريخ بيشتغل على آخر ١٠٠ تسوية.</p>
-        )}
+      {/* موبايل: زرار يفتح سجل التسويات في نافذة كاملة */}
+      <button
+        type="button"
+        onClick={() => setHistoryOpen(true)}
+        className="md:hidden w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-gray-700 bg-gray-800/60 text-white hover:bg-gray-700 transition"
+      >
+        <History size={20} className="text-blue-400" />
+        سجل التسويات
+      </button>
 
+      {/* لاب: الجدول تحت الفورم زي ما هو + شريط البحث */}
+      <div className="hidden md:block space-y-4">
+        <h2 className="text-xl font-bold text-white">آخر التسويات</h2>
+        {filters}
         {loading ? (
           <div className="flex justify-center py-12">
             <Loader2 className="animate-spin text-blue-500" size={36} />
@@ -321,33 +348,68 @@ export default function StockAdjustmentsPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center py-10 text-gray-500">
-                    مفيش تسويات
+                    {hasFilter ? 'مفيش نتائج للبحث' : 'مفيش تسويات'}
                   </TableCell>
                 </TableRow>
               )}
             </TableBody>
           </Table>
         )}
-
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between">
-            <Button variant="outline" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
-              <ChevronRight size={16} className="ml-1" /> السابق
-            </Button>
-            <span className="text-sm text-gray-400">
-              صفحة {page} من {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
-            >
-              التالي <ChevronLeft size={16} className="mr-1" />
-            </Button>
-          </div>
-        )}
+        <p className="text-xs text-gray-500">بيعرض آخر ١٠٠ تسوية.</p>
       </div>
+
+      {/* موبايل: نافذة كاملة فيها السجل والبحث */}
+      {historyOpen &&
+        createPortal(
+          <div className="md:hidden fixed inset-0 z-[60] bg-gray-900 flex flex-col" dir="rtl">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-700 bg-gray-800">
+              <h2 className="text-lg font-bold text-white">سجل التسويات</h2>
+              <button
+                type="button"
+                aria-label="قفل"
+                onClick={() => setHistoryOpen(false)}
+                className="p-2 rounded-lg text-gray-300 hover:text-white hover:bg-gray-700"
+              >
+                <X size={22} />
+              </button>
+            </div>
+            <div className="p-4 space-y-3 border-b border-gray-800">{filters}</div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {loading ? (
+                <div className="flex justify-center py-12">
+                  <Loader2 className="animate-spin text-blue-500" size={36} />
+                </div>
+              ) : visibleRows.length === 0 ? (
+                <p className="text-center text-gray-500 py-10">{hasFilter ? 'مفيش نتائج للبحث' : 'مفيش تسويات'}</p>
+              ) : (
+                visibleRows.map((r) => {
+                  const it = typeof r.itemId === 'object' && r.itemId ? (r.itemId as Item) : null;
+                  return (
+                    <div
+                      key={r._id}
+                      className="bg-gray-800/60 border border-gray-700 rounded-xl p-3 flex items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <p className="text-white font-medium truncate">{it ? `${it.name} (${it.modelNumber})` : '-'}</p>
+                        <p className="text-sm text-gray-300">{r.reason || '-'}</p>
+                        <p className="text-xs text-gray-500">
+                          {formatDate(r.date)}
+                          {r.unitCost ? ` · ${formatCurrency(r.unitCost)}` : ''}
+                        </p>
+                      </div>
+                      <span className={`text-xl font-bold shrink-0 ${r.qtyDelta > 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        {r.qtyDelta > 0 ? '+' : ''}
+                        {r.qtyDelta}
+                      </span>
+                    </div>
+                  );
+                })
+              )}
+              <p className="text-xs text-gray-500 text-center">بيعرض آخر ١٠٠ تسوية.</p>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
