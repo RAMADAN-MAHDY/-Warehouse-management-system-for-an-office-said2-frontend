@@ -18,6 +18,7 @@ import { authService } from '@/services/api';
 import NotificationBell from '../ui/NotificationBell';
 
 import { navItems, adminItems } from '@/lib/nav';
+import { tutorialVideos } from '@/lib/tutorialVideos';
 
 export default function Sidebar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -95,7 +96,7 @@ export default function Sidebar() {
           </div>
 
           <nav className="flex-1 px-4 space-y-2 overflow-y-auto">
-            {navItems.map((item) => {
+            {navItems.filter((item) => item.href !== '/learn' || tutorialVideos.length > 0).map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
               return (

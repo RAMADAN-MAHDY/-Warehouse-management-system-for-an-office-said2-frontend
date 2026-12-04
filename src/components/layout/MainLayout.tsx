@@ -8,6 +8,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { subscriptionService } from '@/services/api';
 import RestrictedAccess from '../ui/RestrictedAccess';
+import WelcomeVideoCard from '../learn/WelcomeVideoCard';
 
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
@@ -98,6 +99,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="flex min-h-screen bg-gray-900 text-gray-100 overflow-x-hidden relative">
       <Sidebar />
+      <WelcomeVideoCard />
       <main className="flex-1 w-full lg:mr-64 p-4 lg:p-8 animate-in overflow-x-hidden">
         <div className="max-w-7xl mx-auto w-full">
           {children}

@@ -16,6 +16,7 @@ import {
   User,
   ShoppingBag,
   MessageSquare,
+  GraduationCap,
 } from 'lucide-react';
 
 export const navItems = [
@@ -33,6 +34,7 @@ export const navItems = [
   { name: 'الأرباح والتقارير', href: '/profit', icon: TrendingUp },
   { name: 'المصروفات', href: '/expenses', icon: Wallet },
   { name: 'الاشتراك', href: '/subscription', icon: CreditCard },
+  { name: 'تعلّم النظام', href: '/learn', icon: GraduationCap },
 ];
 
 export const adminItems = [
