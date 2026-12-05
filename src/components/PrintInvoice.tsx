@@ -14,6 +14,8 @@ export const PrintInvoice = React.forwardRef<HTMLDivElement, PrintInvoiceProps>(
   const isSale = type === 'sale';
   const sale = invoice as SaleInvoice;
   const purchase = invoice as PurchaseInvoice;
+  // صافي الفاتورة بعد خصم المرتجع (نفس اللي بيتعرض في قايمة المبيعات)
+  const saleNet = Number(sale.netTotal ?? ((sale.total || 0) - (sale.returnedAmount || 0)));
 
   return (
     <div ref={ref} className="p-8 bg-white text-black font-sans dir-rtl text-right print-area" style={{ direction: 'rtl' }}>
@@ -50,7 +52,7 @@ export const PrintInvoice = React.forwardRef<HTMLDivElement, PrintInvoiceProps>(
              invoice.paymentStatus === 'partial' ? 'مدفوع جزئياً' : 'غير مدفوع'}
           </p>
           <p>المبلغ المدفوع: {formatCurrency(invoice.paidAmount)}</p>
-          <p>المبلغ المتبقي: {formatCurrency((isSale ? sale.total : purchase.grandTotal) - invoice.paidAmount)}</p>
+          <p>المبلغ المتبقي: {formatCurrency((isSale ? saleNet : purchase.grandTotal) - invoice.paidAmount)}</p>
         </div>
       </div>
 
@@ -73,7 +75,12 @@ export const PrintInvoice = React.forwardRef<HTMLDivElement, PrintInvoiceProps>(
                 <p className="font-bold">{sale.name}</p>
                 <p className="text-sm text-gray-500">{sale.modelNumber}</p>
               </td>
-              <td className="py-3 px-4 text-center">{sale.quantity}</td>
+              <td className="py-3 px-4 text-center">
+                <span>{sale.quantity}</span>
+                {(sale.returnedQuantity || 0) > 0 && (
+                  <span className="block text-sm text-gray-600">(مرتجع {sale.returnedQuantity})</span>
+                )}
+              </td>
               <td className="py-3 px-4 text-center">{formatCurrency(sale.price)}</td>
               <td className="py-3 px-4 text-left font-bold">{formatCurrency(sale.total)}</td>
             </tr>
@@ -113,9 +120,15 @@ export const PrintInvoice = React.forwardRef<HTMLDivElement, PrintInvoiceProps>(
               </div>
             </>
           )}
+          {isSale && (sale.returnedAmount || 0) > 0 && (
+            <div className="flex justify-between">
+              <span>المرتجع:</span>
+              <span>{formatCurrency(sale.returnedAmount || 0)}</span>
+            </div>
+          )}
           <div className="flex justify-between text-xl font-bold border-t pt-2 mt-2">
             <span>الإجمالي النهائي:</span>
-            <span>{formatCurrency(isSale ? sale.total : purchase.grandTotal)}</span>
+            <span>{formatCurrency(isSale ? saleNet : purchase.grandTotal)}</span>
           </div>
         </div>
       </div>
