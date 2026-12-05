@@ -264,6 +264,26 @@ export const inventoryAdjustmentService = {
   }
 };
 
+// إدارة أعضاء الفريق — الباك إند بيرفض أي حد مش admin بـ403
+export const teamService = {
+  list: async () => {
+    const response = await axiosInstance.get('/api/team');
+    return response.data;
+  },
+  add: async (member: { username: string; email: string; password: string; role: string }) => {
+    const response = await axiosInstance.post('/api/team', member);
+    return response.data;
+  },
+  updateRole: async (id: string, role: string) => {
+    const response = await axiosInstance.put(`/api/team/${id}/role`, { role });
+    return response.data;
+  },
+  remove: async (id: string) => {
+    const response = await axiosInstance.delete(`/api/team/${id}`);
+    return response.data;
+  },
+};
+
 export const subscriptionService = {
   getStatus: async () => {
     const response = await axiosInstance.get('/api/subscription/status');
