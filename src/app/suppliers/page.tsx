@@ -10,8 +10,6 @@ import {
   Phone,
   Mail,
   MapPin,
-  ChevronLeft,
-  ChevronRight,
   DollarSign,
   FileText
 } from 'lucide-react';
@@ -31,6 +29,8 @@ import { formatCurrency, formatDate, getErrorMessage } from '@/lib/utils';
 import Modal from '@/components/ui/Modal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import SearchInput from '@/components/ui/SearchInput';
+
+import Pagination from '@/components/ui/Pagination';
 
 export default function SuppliersPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -310,47 +310,7 @@ export default function SuppliersPage() {
       )}
 
       {/* Pagination Controls */}
-      {!loading && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-4 mt-6">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage(prev => Math.max(1, prev - 1))}
-            disabled={page === 1}
-            className="text-gray-400 hover:text-white"
-          >
-            <ChevronRight size={18} className="ml-1" />
-            السابق
-          </Button>
-
-          <div className="flex items-center gap-2">
-            {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPage(p)}
-                className={`w-8 h-8 rounded-lg text-sm font-medium transition-colors ${
-                  page === p 
-                    ? 'bg-blue-600 text-white' 
-                    : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
-                }`}
-              >
-                {p}
-              </button>
-            ))}
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage(prev => Math.min(pagination.totalPages, prev + 1))}
-            disabled={page === pagination.totalPages}
-            className="text-gray-400 hover:text-white"
-          >
-            التالي
-            <ChevronLeft size={18} className="mr-1" />
-          </Button>
-        </div>
-      )}
+            <Pagination page={page} totalPages={pagination.totalPages} onChange={setPage} />
 
       {/* Create / Edit Supplier Modal */}
       {(isModalOpen || isEditModalOpen) && (

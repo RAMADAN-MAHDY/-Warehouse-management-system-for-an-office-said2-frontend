@@ -10,8 +10,6 @@ import {
   Tag,
   User,
   Hash,
-  ChevronLeft,
-  ChevronRight,
   Printer
 } from 'lucide-react';
 import { purchaseService } from '@/services/api';
@@ -36,6 +34,8 @@ import {
 import { formatCurrency, formatDate } from '@/lib/utils';
 import Modal from '@/components/ui/Modal';
 
+
+import Pagination from '@/components/ui/Pagination';
 
 export default function PurchasesPage() {
   const [purchases, setPurchases] = useState<any[]>([]);
@@ -205,46 +205,7 @@ export default function PurchasesPage() {
       )}
 
       {/* Pagination Controls */}
-      {!loading && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-4 mt-6">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage(prev => Math.max(1, prev - 1))}
-            disabled={page === 1}
-            className="text-gray-400 hover:text-white"
-          >
-            <ChevronRight size={18} className="ml-1" />
-            السابق
-          </Button>
-
-          <div className="flex items-center gap-2">
-            {[...Array(pagination.totalPages)].map((_, i) => (
-              <button
-                key={i + 1}
-                onClick={() => setPage(i + 1)}
-                className={`w-8 h-8 rounded-lg text-sm font-medium transition-colors ${page === i + 1
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
-                  }`}
-              >
-                {i + 1}
-              </button>
-            ))}
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPage(prev => Math.min(pagination.totalPages, prev + 1))}
-            disabled={page === pagination.totalPages}
-            className="text-gray-400 hover:text-white"
-          >
-            التالي
-            <ChevronLeft size={18} className="mr-1" />
-          </Button>
-        </div>
-      )}
+            <Pagination page={page} totalPages={pagination.totalPages} onChange={setPage} />
 
       <Modal
         isOpen={isModalOpen}
