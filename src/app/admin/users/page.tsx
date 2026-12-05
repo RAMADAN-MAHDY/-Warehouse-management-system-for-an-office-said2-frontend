@@ -33,6 +33,7 @@ import UserUsageModal from '@/components/admin/UserUsageModal';
 import UserRoleModal from '@/components/admin/UserRoleModal';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
+import { formatDate } from '@/lib/utils';
 
 export default function AdminUsers() {
   const [users, setUsers] = useState<any[]>([]);
@@ -368,7 +369,7 @@ export default function AdminUsers() {
                         <span className="capitalize">{user.subscription.planType}</span>
                       </div>
                       <div className="flex flex-col gap-2 text-[11px] text-gray-500">
-                        <span>ينتهي في: {new Date(user.subscription.endDate).toLocaleDateString('ar-EG')}</span>
+                        <span>ينتهي في: {formatDate(user.subscription.endDate)}</span>
                         <span>حد توكنات AI: {user.subscription?.limits?.maxAiTokensPerCycle ?? 'غير محدد'}</span>
                       </div>
                     </div>
@@ -385,7 +386,7 @@ export default function AdminUsers() {
                   <div className="space-y-1">
                     <span className="text-xs text-gray-500 block">عضو منذ</span>
                     <span className="text-sm text-gray-300">
-                      {new Date(user.createdAt).toLocaleDateString('ar-EG')}
+                      {formatDate(user.createdAt)}
                     </span>
                   </div>
                 </div>

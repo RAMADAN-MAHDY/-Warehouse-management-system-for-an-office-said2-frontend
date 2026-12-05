@@ -9,20 +9,13 @@ import SearchableSelect from '@/components/ui/SearchableSelect';
 import { fetchItemOptions } from '@/lib/selectFetchers';
 import { inventoryAdjustmentService } from '@/services/api';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
-import { formatCurrency, getErrorMessage } from '@/lib/utils';
+import { formatCurrency, formatDate, getErrorMessage } from '@/lib/utils';
 import { InventoryAdjustment, Item } from '@/types';
 
 const inputCls =
   'w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none';
 
 const REASONS = ['تالف', 'فاقد', 'خطأ جرد', 'رصيد افتتاحي', 'أخرى'];
-// تاريخ التسوية بصيغة «5 ديسمبر 2026»
-const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-const formatAdjDate = (value: string | Date) => {
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return '-';
-  return `${d.getDate()} ${AR_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-};
 
 // اسم الصنف وكوده: الكود بيظهر لوحده بس لو مختلف عن الاسم
 const itemLabel = (it: Item | null) => {
@@ -347,7 +340,7 @@ export default function StockAdjustmentsPage() {
                   return (
                     <TableRow key={r._id}>
                       <TableCell>
-                        <span className="inline-block whitespace-nowrap">{formatAdjDate(r.date)}</span>
+                        <span className="inline-block whitespace-nowrap">{formatDate(r.date)}</span>
                       </TableCell>
                       <TableCell>
                         {it ? (
@@ -425,7 +418,7 @@ export default function StockAdjustmentsPage() {
                         )}
                         <p className="text-sm text-gray-300">{r.reason || '-'}</p>
                         <p className="text-xs text-gray-500">
-                          <span className="inline-block whitespace-nowrap">{formatAdjDate(r.date)}</span>
+                          <span className="inline-block whitespace-nowrap">{formatDate(r.date)}</span>
                           {r.unitCost ? ` · ${formatCurrency(r.unitCost)}` : ''}
                         </p>
                       </div>

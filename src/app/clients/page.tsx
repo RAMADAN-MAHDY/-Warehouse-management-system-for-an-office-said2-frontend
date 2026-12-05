@@ -35,6 +35,7 @@ import {
   TableCell 
 } from '@/components/ui/Table';
 import Modal from '@/components/ui/Modal';
+import { formatDate } from '@/lib/utils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface ClientBalance {
@@ -56,9 +57,6 @@ interface BalanceData {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 2 }).format(amount);
-
-const formatDate = (dateStr?: string) =>
-  dateStr ? new Date(dateStr).toLocaleDateString('ar-EG') : '-';
 
 const paymentStatusConfig: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
   paid:    { label: 'مدفوع',          color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30', icon: <CheckCircle2 size={12} /> },

@@ -28,6 +28,7 @@ import ApproveModal from './ApproveModal';
 
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
+import { formatDate } from '@/lib/utils';
 
 export default function AdminTransactions() {
   const [transactions, setTransactions] = useState<any[]>([]);
@@ -275,7 +276,7 @@ export default function AdminTransactions() {
                     <td className="px-6 py-5 text-sm text-gray-400">
                       <div className="flex items-center gap-2">
                         <Calendar size={14} />
-                        {new Date(t.createdAt).toLocaleDateString('ar-EG')}
+                        {formatDate(t.createdAt)}
                       </div>
                     </td>
                     <td className="px-6 py-5">

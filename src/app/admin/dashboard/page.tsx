@@ -15,6 +15,7 @@ import {
   Clock
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { formatDate } from '@/lib/utils';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState<any>(null);
@@ -102,7 +103,7 @@ export default function AdminDashboard() {
                           <Clock size={16} />
                           <span>{payment.user?.username || payment.customerId} - {payment.planRequested} ({payment.amount} ج.م)</span>
                         </a>
-                        <span className="text-xs text-gray-500">{new Date(payment.createdAt).toLocaleDateString()}</span>
+                        <span className="text-xs text-gray-500">{formatDate(payment.createdAt)}</span>
                       </li>
                     ))}
                   </ul>

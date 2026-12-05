@@ -9,6 +9,7 @@ import PaymentModal from '@/components/ui/PaymentModal';
 
 
 import PricingCard, { PricingPlan } from '@/components/ui/PricingCard';
+import { formatDate } from '@/lib/utils';
 
 
 
@@ -52,7 +53,7 @@ export default function SubscriptionPage() {
             <div className="p-6 bg-gray-800/40 rounded-2xl border border-gray-700/30">
               <span className="text-gray-400 text-sm block mb-1">تاريخ الانتهاء</span>
               <span className="text-xl font-bold text-white">
-                {new Date(status?.endDate).toLocaleDateString('ar-EG')}
+                {formatDate(status?.endDate)}
               </span>
             </div>
             <div className="p-6 bg-gray-800/40 rounded-2xl border border-gray-700/30">
