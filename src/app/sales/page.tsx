@@ -56,6 +56,21 @@ const saleRemaining = (sale: SaleInvoice) =>
 const saleReturnableQty = (sale: SaleInvoice) =>
   Math.max(0, Number(sale.quantity) - Number(sale.returnedQuantity || 0));
 
+// رقم الفاتورة المسلسل (بيرجع من السيرفر)
+const saleInvoiceNo = (sale: SaleInvoice) =>
+  typeof sale.invoiceNumber === 'number' ? `#${sale.invoiceNumber}` : '-';
+
+// رقم فاتورة المجموعة: لو الأرقام متتالية نعرض من - إلى
+const groupInvoiceNo = (invoices: SaleInvoice[]) => {
+  const nums = invoices
+    .map((i) => i.invoiceNumber)
+    .filter((n): n is number => typeof n === 'number');
+  if (nums.length === 0) return '-';
+  const min = Math.min(...nums);
+  const max = Math.max(...nums);
+  return min === max ? `#${min}` : `#${min} - #${max}`;
+};
+
 export default function SalesPage() {
   const [sales, setSales] = useState<SaleInvoice[]>([]);
   const [loading, setLoading] = useState(true);
@@ -591,7 +606,10 @@ export default function SalesPage() {
                             onChange={() => toggleSelect(sale._id)}
                           />
                         </TableCell>
-                        <TableCell>{formatDate(sale.createdAt || '')}</TableCell>
+                        <TableCell>
+                          <div>{formatDate(sale.createdAt || '')}</div>
+                          <div className="font-mono text-xs text-gray-400 mt-0.5">{saleInvoiceNo(sale)}</div>
+                        </TableCell>
                         <TableCell className="font-medium text-blue-400">{sale.modelNumber}</TableCell>
                         <TableCell className="text-gray-300">{sale.sellerName || '-'}</TableCell>
                         <TableCell className="text-gray-300">{(sale.clientId as any)?.name || (sale as any).clientName || '-'}</TableCell>
@@ -753,7 +771,10 @@ export default function SalesPage() {
                               {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
                             </button>
                           </TableCell>
-                          <TableCell>{formatDate(invoices[0].createdAt || '')}</TableCell>
+                          <TableCell>
+                            <div>{formatDate(invoices[0].createdAt || '')}</div>
+                            <div className="font-mono text-xs text-gray-400 mt-0.5">{groupInvoiceNo(invoices)}</div>
+                          </TableCell>
                           <TableCell>
                             <span className="px-2.5 py-1 rounded-lg bg-blue-950 text-blue-300 border border-blue-800/60 text-xs font-semibold flex items-center gap-1.5 w-fit">
                               <Layers size={13} /> مجموعة ({invoices.length} أصناف)
@@ -834,7 +855,10 @@ export default function SalesPage() {
                           return (
                             <TableRow key={inv._id} className="bg-gray-950/70 hover:bg-gray-950 border-b border-gray-800/60 text-xs">
                               <TableCell className="text-gray-500 pl-6">↳</TableCell>
-                              <TableCell className="text-gray-400">{formatDate(inv.createdAt || '')}</TableCell>
+                              <TableCell className="text-gray-400">
+                                <div>{formatDate(inv.createdAt || '')}</div>
+                                <div className="font-mono text-[10px] text-gray-500 mt-0.5">{saleInvoiceNo(inv)}</div>
+                              </TableCell>
                               <TableCell className="font-medium text-blue-400">{inv.modelNumber}</TableCell>
                               <TableCell className="text-gray-500">-</TableCell>
                               <TableCell className="text-gray-500">-</TableCell>

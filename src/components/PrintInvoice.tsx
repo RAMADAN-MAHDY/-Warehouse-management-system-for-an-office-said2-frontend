@@ -24,7 +24,7 @@ export const PrintInvoice = React.forwardRef<HTMLDivElement, PrintInvoiceProps>(
           <p className="text-gray-600 mt-1">فاتورة {isSale ? 'مبيعات' : 'مشتريات'}</p>
         </div>
         <div className="text-left" style={{ direction: 'ltr' }}>
-          <p className="font-bold">رقم الفاتورة: {isSale ? sale._id.toString().slice(-6).toUpperCase() : purchase.invoiceNumber}</p>
+          <p className="font-bold">رقم الفاتورة: {isSale ? (typeof sale.invoiceNumber === 'number' ? sale.invoiceNumber : sale._id.toString().slice(-6).toUpperCase()) : purchase.invoiceNumber}</p>
           <p>التاريخ: {formatDate(isSale ? sale.createdAt! : purchase.date)}</p>
         </div>
       </div>

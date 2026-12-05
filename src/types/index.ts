@@ -30,6 +30,7 @@ export interface Client {
 
 export interface SaleInvoice {
   _id: string;
+  invoiceNumber?: number | null;
   modelNumber: string;
   sellerName?: string;
   clientName?: string;
