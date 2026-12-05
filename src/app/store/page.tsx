@@ -15,7 +15,9 @@ import {
   ArrowUpCircle,
   CreditCard,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Archive,
+  ArchiveRestore
 } from 'lucide-react';
 import { itemService, reportService, subscriptionService } from '@/services/api';
 import { Item } from '@/types';
@@ -41,6 +43,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [archivedView, setArchivedView] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [formLoading, setFormLoading] = useState(false);
@@ -75,7 +78,7 @@ export default function DashboardPage() {
   const fetchItems = async () => {
     setLoading(true);
     try {
-      const response = await itemService.getAll({ page, limit: 10 });
+      const response = await itemService.getAll({ page, limit: 10, archived: archivedView || undefined });
       if (response.status) {
         setItems(response.data);
         setPagination(response.pagination);
@@ -139,7 +142,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchItems();
-  }, [page]);
+  }, [page, archivedView]);
 
   useEffect(() => {
     fetchLowStockItems();
@@ -155,7 +158,7 @@ export default function DashboardPage() {
     setSearchQuery(query);
     if (query.length > 2) {
       try {
-        const response = await itemService.search(query);
+        const response = await itemService.search(query, archivedView);
         if (response.status) {
           setItems(response.data);
         }
@@ -177,6 +180,34 @@ export default function DashboardPage() {
       }
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'فشل الحذف');
+    }
+  };
+
+  const handleArchive = async (item: Item) => {
+    const ok = confirm(
+      `أرشفة الصنف «${item.name}»؟\nهيختفي من قايمة المخزون ومن قوايم اختيار الأصناف في الفواتير والمبيعات والتسويات، ومش هينفع تختاره في أي عملية جديدة. حركاته وتقاريره القديمة هتفضل زي ما هي.`
+    );
+    if (!ok) return;
+    try {
+      const response = await itemService.archive(item._id);
+      if (response.status) {
+        toast.success('تم أرشفة الصنف');
+        fetchItems();
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'فشل الأرشفة'));
+    }
+  };
+
+  const handleRestore = async (item: Item) => {
+    try {
+      const response = await itemService.restore(item._id);
+      if (response.status) {
+        toast.success('تم إرجاع الصنف');
+        fetchItems();
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'فشل الإرجاع'));
     }
   };
 
@@ -355,7 +386,27 @@ export default function DashboardPage() {
               <Package size={20} className="text-blue-500" />
               المخزون الحالي
             </h2>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center bg-gray-800 border border-gray-700 rounded-lg p-0.5">
+                <button
+                  type="button"
+                  onClick={() => { setArchivedView(false); setPage(1); setSearchQuery(''); }}
+                  className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
+                    !archivedView ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'
+                  }`}
+                >
+                  الحالي
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setArchivedView(true); setPage(1); setSearchQuery(''); }}
+                  className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
+                    archivedView ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'
+                  }`}
+                >
+                  المؤرشف
+                </button>
+              </div>
               <div className="relative">
                 <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-gray-500">
                   <Search size={16} />
@@ -397,7 +448,16 @@ export default function DashboardPage() {
                   return (
                     <TableRow key={item._id}>
                       <TableCell className="font-medium text-blue-400">{item.modelNumber}</TableCell>
-                      <TableCell>{item.name}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <span>{item.name}</span>
+                          {item.archived && (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full border border-amber-500/50 bg-amber-500/10 text-amber-400">
+                              مؤرشف
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell>
                         <span className={item.quantity < minQty ? "text-red-400 font-bold" : ""}>
                           {item.quantity}
@@ -414,6 +474,15 @@ export default function DashboardPage() {
                           <Button variant="ghost" size="icon" onClick={() => handleEdit(item)} className="h-8 w-8 text-blue-400" title="تعديل">
                             <Edit2 size={14} />
                           </Button>
+                          {item.archived ? (
+                            <Button variant="ghost" size="icon" onClick={() => handleRestore(item)} className="h-8 w-8 text-green-400" title="إرجاع">
+                              <ArchiveRestore size={14} />
+                            </Button>
+                          ) : (
+                            <Button variant="ghost" size="icon" onClick={() => handleArchive(item)} className="h-8 w-8 text-amber-400" title="أرشفة">
+                              <Archive size={14} />
+                            </Button>
+                          )}
                           <Button variant="ghost" size="icon" onClick={() => handleDelete(item._id)} className="h-8 w-8 text-red-400" title="حذف">
                             <Trash2 size={14} />
                           </Button>
@@ -422,6 +491,13 @@ export default function DashboardPage() {
                     </TableRow>
                   );
                 })}
+                {items.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center text-gray-500 text-sm italic py-8">
+                      {archivedView ? 'لا توجد أصناف مؤرشفة' : 'لا توجد أصناف'}
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           )}

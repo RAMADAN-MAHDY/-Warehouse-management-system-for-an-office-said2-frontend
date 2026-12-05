@@ -33,12 +33,12 @@ export const authService = {
 };
 
 export const itemService = {
-  getAll: async (params?: { page?: number; limit?: number; lowStock?: boolean; search?: string }) => {
+  getAll: async (params?: { page?: number; limit?: number; lowStock?: boolean; search?: string; archived?: boolean }) => {
     const response = await axiosInstance.get('/api/items', { params });
     return response.data;
   },
-  search: async (query: string) => {
-    const response = await axiosInstance.get(`/api/items/search?search=${query}`);
+  search: async (query: string, archived?: boolean) => {
+    const response = await axiosInstance.get('/api/items/search', { params: { search: query, archived: archived || undefined } });
     return response.data;
   },
   create: async (item: Partial<Item>) => {
@@ -51,6 +51,15 @@ export const itemService = {
   },
   delete: async (id: string) => {
     const response = await axiosInstance.delete(`/api/items/${id}`);
+    return response.data;
+  },
+  // الأرشفة: بتشيل الصنف من القوايم والعمليات الجديدة، وحركاته وتقاريره القديمة بتفضل زي ما هي
+  archive: async (id: string) => {
+    const response = await axiosInstance.put(`/api/items/${id}/archive`, {});
+    return response.data;
+  },
+  restore: async (id: string) => {
+    const response = await axiosInstance.put(`/api/items/${id}/restore`, {});
     return response.data;
   },
   exportExcel: async () => {

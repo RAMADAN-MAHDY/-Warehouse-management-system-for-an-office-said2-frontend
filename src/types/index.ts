@@ -9,6 +9,8 @@ export interface Item {
   price: number;
   costPrice: number;
   customerId: string;
+  archived?: boolean;
+  archivedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
