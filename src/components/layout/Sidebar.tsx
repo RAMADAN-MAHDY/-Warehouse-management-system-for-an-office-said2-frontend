@@ -96,7 +96,11 @@ export default function Sidebar() {
           </div>
 
           <nav className="flex-1 px-4 space-y-2 overflow-y-auto">
-            {navItems.filter((item) => item.href !== '/learn' || tutorialVideos.length > 0).map((item) => {
+            {navItems
+              .filter((item) => item.href !== '/learn' || tutorialVideos.length > 0)
+              // بنود مخصصة لدور معين (زي «المستخدمون» للأدمن بس)
+              .filter((item) => !(item as { roles?: string[] }).roles || (mounted && !!user && (item as { roles?: string[] }).roles!.includes(user.role)))
+              .map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
               return (

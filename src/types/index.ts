@@ -267,6 +267,17 @@ export interface User {
   updatedAt?: string;
 }
 
+// عضو في فريق الشركة (كل الأعضاء ليهم نفس customerId، والفرق في الدور)
+export interface TeamMember {
+  _id: string;
+  username: string;
+  email?: string;
+  role: 'admin' | 'editor' | 'viewer';
+  isBanned?: boolean;
+  isSelf?: boolean;
+  createdAt?: string;
+}
+
 export interface InvoiceFile {
   _id: string;
   customerId: string;
