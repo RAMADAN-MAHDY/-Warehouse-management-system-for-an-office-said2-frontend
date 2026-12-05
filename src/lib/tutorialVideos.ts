@@ -11,6 +11,7 @@ export interface TutorialVideo {
 export const tutorialVideos: TutorialVideo[] = [
   { id: "v1", title: "فيديو ١: البداية والدخول والواجهة والمخزون", youtubeId: "4fykilB6mIc" },
   { id: "v2", title: "فيديو ٢: الموردين وفواتير المشتريات والتسويات", youtubeId: "OBbpkoM1unc" },
+  { id: "v2b", title: "فيديو ٢، الجزء ٢: تسوية المخزون (تالف، فاقد، جرد)", youtubeId: "_8MGi-7GLfg" },
   { id: "v3", title: "فيديو ٣، الجزء ١: إزاي تسجل عملائك", youtubeId: "qOC6OTnD57s" },
   { id: "v4", title: "فيديو ٣، الجزء ٢: إزاي تسجل مناديب البيع وتحدد العمولة", youtubeId: "up25eVrseFA" },
   { id: "v5", title: "فيديو ٣، الجزء ٣: رصيد العميل وتقرير عمولة المندوب", youtubeId: "p6VwwyPPbB0" },
