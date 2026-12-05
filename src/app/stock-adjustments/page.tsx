@@ -9,13 +9,19 @@ import SearchableSelect from '@/components/ui/SearchableSelect';
 import { fetchItemOptions } from '@/lib/selectFetchers';
 import { inventoryAdjustmentService } from '@/services/api';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
-import { formatCurrency, formatDate, getErrorMessage } from '@/lib/utils';
+import { formatCurrency, getErrorMessage } from '@/lib/utils';
 import { InventoryAdjustment, Item } from '@/types';
 
 const inputCls =
   'w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none';
 
 const REASONS = ['تالف', 'فاقد', 'خطأ جرد', 'رصيد افتتاحي', 'أخرى'];
+// تاريخ التسوية بصيغة يوم/شهر/سنة بأرقام لاتينية عشان يظهر كامل ومش مقصوص
+const formatAdjDate = (value: string | Date) => {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '-';
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+};
 
 const todayStr = () => {
   const d = new Date();
@@ -332,7 +338,11 @@ export default function StockAdjustmentsPage() {
                   const it = typeof r.itemId === 'object' && r.itemId ? (r.itemId as Item) : null;
                   return (
                     <TableRow key={r._id}>
-                      <TableCell>{formatDate(r.date)}</TableCell>
+                      <TableCell>
+                        <span dir="ltr" className="inline-block whitespace-nowrap">
+                          {formatAdjDate(r.date)}
+                        </span>
+                      </TableCell>
                       <TableCell className="font-medium text-white">
                         {it ? `${it.name} (${it.modelNumber})` : '-'}
                       </TableCell>
@@ -393,7 +403,9 @@ export default function StockAdjustmentsPage() {
                         <p className="text-white font-medium truncate">{it ? `${it.name} (${it.modelNumber})` : '-'}</p>
                         <p className="text-sm text-gray-300">{r.reason || '-'}</p>
                         <p className="text-xs text-gray-500">
-                          {formatDate(r.date)}
+                          <span dir="ltr" className="inline-block whitespace-nowrap">
+                            {formatAdjDate(r.date)}
+                          </span>
                           {r.unitCost ? ` · ${formatCurrency(r.unitCost)}` : ''}
                         </p>
                       </div>
