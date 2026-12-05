@@ -16,11 +16,19 @@ const inputCls =
   'w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none';
 
 const REASONS = ['تالف', 'فاقد', 'خطأ جرد', 'رصيد افتتاحي', 'أخرى'];
-// تاريخ التسوية بصيغة يوم/شهر/سنة بأرقام لاتينية عشان يظهر كامل ومش مقصوص
+// تاريخ التسوية بصيغة «5 ديسمبر 2026»
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const formatAdjDate = (value: string | Date) => {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return '-';
-  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+  return `${d.getDate()} ${AR_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+};
+
+// اسم الصنف وكوده: الكود بيظهر لوحده بس لو مختلف عن الاسم
+const itemLabel = (it: Item | null) => {
+  const name = (it?.name || '').trim();
+  const code = (it?.modelNumber || '').trim();
+  return { name: name || code || '-', code: code && code !== name ? code : '' };
 };
 
 const todayStr = () => {
@@ -339,12 +347,21 @@ export default function StockAdjustmentsPage() {
                   return (
                     <TableRow key={r._id}>
                       <TableCell>
-                        <span dir="ltr" className="inline-block whitespace-nowrap">
-                          {formatAdjDate(r.date)}
-                        </span>
+                        <span className="inline-block whitespace-nowrap">{formatAdjDate(r.date)}</span>
                       </TableCell>
-                      <TableCell className="font-medium text-white">
-                        {it ? `${it.name} (${it.modelNumber})` : '-'}
+                      <TableCell>
+                        {it ? (
+                          <div className="flex flex-col">
+                            <span className="font-medium text-white">{itemLabel(it).name}</span>
+                            {itemLabel(it).code && (
+                              <span className="text-xs text-gray-400" dir="ltr">
+                                {itemLabel(it).code}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          '-'
+                        )}
                       </TableCell>
                       <TableCell className={`font-bold ${r.qtyDelta > 0 ? 'text-green-400' : 'text-red-400'}`}>
                         {r.qtyDelta > 0 ? '+' : ''}
@@ -400,12 +417,15 @@ export default function StockAdjustmentsPage() {
                       className="bg-gray-800/60 border border-gray-700 rounded-xl p-3 flex items-start justify-between gap-3"
                     >
                       <div className="min-w-0 space-y-1">
-                        <p className="text-white font-medium truncate">{it ? `${it.name} (${it.modelNumber})` : '-'}</p>
+                        <p className="text-white font-medium truncate">{it ? itemLabel(it).name : '-'}</p>
+                        {it && itemLabel(it).code && (
+                          <p className="text-xs text-gray-400 truncate" dir="ltr">
+                            {itemLabel(it).code}
+                          </p>
+                        )}
                         <p className="text-sm text-gray-300">{r.reason || '-'}</p>
                         <p className="text-xs text-gray-500">
-                          <span dir="ltr" className="inline-block whitespace-nowrap">
-                            {formatAdjDate(r.date)}
-                          </span>
+                          <span className="inline-block whitespace-nowrap">{formatAdjDate(r.date)}</span>
                           {r.unitCost ? ` · ${formatCurrency(r.unitCost)}` : ''}
                         </p>
                       </div>
