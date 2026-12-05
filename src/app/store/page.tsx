@@ -632,18 +632,22 @@ export default function DashboardPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-300">الكمية</label>
+              <label className="text-sm font-medium text-gray-300">
+                {editingItem ? 'الكمية' : 'الكمية (اختياري)'}
+              </label>
               <input
                 type="number"
-                required={!editingItem}
-                min="1"
+                min="0"
                 readOnly={!!editingItem}
+                placeholder={editingItem ? undefined : '0'}
                 className={`w-full px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none${editingItem ? ' opacity-60 cursor-not-allowed' : ''}`}
                 value={formData.quantity || ''}
                 onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value) || 0 })}
               />
-              {editingItem && (
+              {editingItem ? (
                 <p className="text-xs text-gray-500">الكمية بتتغير من فاتورة شراء أو تسوية المخزون.</p>
+              ) : (
+                <p className="text-xs text-gray-500">لو كتبت كمية بتتسجل تلقائي كرصيد افتتاحي في حركة الصنف.</p>
               )}
             </div>
             <div className="space-y-2">
