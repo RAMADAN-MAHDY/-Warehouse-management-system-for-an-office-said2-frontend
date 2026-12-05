@@ -19,7 +19,8 @@ export const tutorialVideos: TutorialVideo[] = [
   { id: "v7", title: "فيديو ٤، الجزء ٢: الدفعات وسجل التعديلات وطباعة الفاتورة", youtubeId: "3-EbxASYMQo" },
   { id: "v8", title: "فيديو ٤، الجزء ٣: إزاي تسجّل مرتجع من فاتورة بيع", youtubeId: "IkURtIAjFeI" },
   { id: "v9", title: "فيديو ٥، الجزء ١: تسجيل المصروفات", youtubeId: "zIulUzhOxfI" },
-  { id: "v10", title: "فيديو ٥، الجزء ٢: الأرباح والتقارير المالية", youtubeId: "S_BikVNhmRc" },
+  { id: "v10", title: "فيديو ٥، الجزء ٢: الأرباح والتقارير المالية", youtubeId: "S_BikVNhmRc" }
   { id: "v11", title: "فيديو ٥، الجزء ٣: حالة الاشتراك وحدود الاستخدام", youtubeId: "xSjAlDXB5W4" },
   { id: "v12", title: "فيديو ٥، الجزء ٤: المساعد الذكي", youtubeId: "9K0iKQqO5l8" },
+  { id: "v13", title: "فيديو ٦: الصلاحيات والأدوار (مين يشوف ومين يعدّل)", youtubeId: "cgykN0rBQQY" },
 ];
