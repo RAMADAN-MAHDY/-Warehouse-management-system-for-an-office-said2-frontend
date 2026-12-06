@@ -36,6 +36,7 @@ import {
 import { formatCurrency, formatDate } from '@/lib/utils';
 import Modal from '@/components/ui/Modal';
 import { PrintInvoice } from '@/components/PrintInvoice';
+import { collectInvoiceLines } from '@/lib/printInvoice';
 import AddSalePaymentModal, { GroupPaymentTarget } from '@/components/sales/AddSalePaymentModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import SearchInput from '@/components/ui/SearchInput';
@@ -92,6 +93,8 @@ export default function SalesPage() {
   const [companyName, setCompanyName] = useState('');
   const [isPrinting, setIsPrinting] = useState(false);
   const [printingData, setPrintingData] = useState<SaleInvoice | null>(null);
+  // سطور الفاتورة اللي بتتطبع (كل أصناف نفس الفاتورة لو متعددة الأصناف)
+  const [printingLines, setPrintingLines] = useState<SaleInvoice[]>([]);
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [selectedSaleForAudit, setSelectedSaleForAudit] = useState<SaleInvoice | null>(null);
@@ -202,6 +205,8 @@ export default function SalesPage() {
   };
 
   const handlePrint = (sale: SaleInvoice) => {
+    // فاتورة متعددة الأصناف بتتطبع كل سطور نفس invoiceGroupId في ورقة واحدة
+    setPrintingLines(collectInvoiceLines(sale, sales));
     setPrintingData(sale);
     setIsPrinting(true);
   };
@@ -212,6 +217,7 @@ export default function SalesPage() {
     const handleAfterPrint = () => {
       setIsPrinting(false);
       setPrintingData(null);
+      setPrintingLines([]);
     };
 
     const printAfterRender = () => {
@@ -802,6 +808,16 @@ export default function SalesPage() {
                             <div className="flex items-center justify-center gap-2">
                               <Button
                                 variant="ghost"
+                                size="icon"
+                                onClick={() => handlePrint(invoices[0])}
+                                className="text-green-400 hover:text-green-300 hover:bg-green-900/20"
+                                title="طباعة الفاتورة كاملة (كل الأصناف)"
+                              >
+                                <Printer size={16} />
+                              </Button>
+
+                              <Button
+                                variant="ghost"
                                 size="sm"
                                 disabled={totalPaid + 0.005 >= totalGrand}
                                 onClick={() => {
@@ -897,7 +913,7 @@ export default function SalesPage() {
                                     size="icon"
                                     onClick={() => handlePrint(inv)}
                                     className="text-green-400 hover:text-green-300 hover:bg-green-900/20 w-7 h-7"
-                                    title="طباعة الصنف"
+                                    title="طباعة الفاتورة كاملة (كل الأصناف)"
                                   >
                                     <Printer size={14} />
                                   </Button>
@@ -1386,6 +1402,7 @@ export default function SalesPage() {
         <PrintInvoice
           type="sale"
           invoice={printingData}
+          lines={printingLines}
           companyName={companyName}
         />
       )}

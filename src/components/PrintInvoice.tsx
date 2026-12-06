@@ -3,19 +3,38 @@
 import React from 'react';
 import { SaleInvoice, PurchaseInvoice, Supplier } from '@/types';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { printClientName, printSellerName, printTotals } from '@/lib/printInvoice';
 
 interface PrintInvoiceProps {
   invoice: SaleInvoice | PurchaseInvoice;
   type: 'sale' | 'purchase';
   companyName?: string;
+  /** كل سطور فاتورة المبيعات لما فيها أكتر من صنف (نفس invoiceGroupId) */
+  lines?: SaleInvoice[];
 }
 
-export const PrintInvoice = React.forwardRef<HTMLDivElement, PrintInvoiceProps>(({ invoice, type, companyName }, ref) => {
+export const PrintInvoice = React.forwardRef<HTMLDivElement, PrintInvoiceProps>(({ invoice, type, companyName, lines }, ref) => {
   const isSale = type === 'sale';
-  const sale = invoice as SaleInvoice;
   const purchase = invoice as PurchaseInvoice;
-  // صافي الفاتورة بعد خصم المرتجع (نفس اللي بيتعرض في قايمة المبيعات)
-  const saleNet = Number(sale.netTotal ?? ((sale.total || 0) - (sale.returnedAmount || 0)));
+  // سطور فاتورة المبيعات: كل أصناف الفاتورة لو اتبعتت، وإلا السطر الواحد
+  const saleLines: SaleInvoice[] = isSale ? (lines && lines.length > 0 ? lines : [invoice as SaleInvoice]) : [];
+  const firstLine = saleLines[0];
+  const totals = printTotals(saleLines);
+  // اسم العميل الحقيقي (مش اسم المندوب)
+  const clientName = printClientName(firstLine);
+  const sellerName = printSellerName(saleLines);
+  const isMultiLine = saleLines.length > 1;
+
+  const saleInvoiceNo = firstLine
+    ? (typeof firstLine.invoiceNumber === 'number'
+        ? firstLine.invoiceNumber
+        : String(firstLine._id || '').slice(-6).toUpperCase())
+    : '';
+
+  const paymentLabel =
+    (isSale ? totals.paymentStatus : invoice.paymentStatus) === 'paid' ? 'مدفوع بالكامل'
+      : (isSale ? totals.paymentStatus : invoice.paymentStatus) === 'partial' ? 'مدفوع جزئياً'
+        : 'غير مدفوع';
 
   return (
     <div ref={ref} className="p-8 bg-white text-black font-sans dir-rtl text-right print-area" style={{ direction: 'rtl' }}>
@@ -23,11 +42,14 @@ export const PrintInvoice = React.forwardRef<HTMLDivElement, PrintInvoiceProps>(
       <div className="flex justify-between items-start border-b-2 border-gray-300 pb-6 mb-8">
         <div>
           <h1 className="text-3xl font-bold text-gray-800">{companyName || 'نظام إدارة المخازن'}</h1>
-          <p className="text-gray-600 mt-1">فاتورة {isSale ? 'مبيعات' : 'مشتريات'}</p>
+          <p className="text-gray-600 mt-1">
+            فاتورة {isSale ? 'مبيعات' : 'مشتريات'}
+            {isMultiLine && ` — ${saleLines.length} أصناف`}
+          </p>
         </div>
         <div className="text-left" style={{ direction: 'ltr' }}>
-          <p className="font-bold">رقم الفاتورة: {isSale ? (typeof sale.invoiceNumber === 'number' ? sale.invoiceNumber : sale._id.toString().slice(-6).toUpperCase()) : purchase.invoiceNumber}</p>
-          <p>التاريخ: {formatDate(isSale ? sale.createdAt! : purchase.date)}</p>
+          <p className="font-bold">رقم الفاتورة: {isSale ? saleInvoiceNo : purchase.invoiceNumber}</p>
+          <p>التاريخ: {formatDate(isSale ? (firstLine?.createdAt || '') : purchase.date)}</p>
         </div>
       </div>
 
@@ -36,7 +58,10 @@ export const PrintInvoice = React.forwardRef<HTMLDivElement, PrintInvoiceProps>(
         <div>
           <h3 className="font-bold text-gray-700 border-b mb-2 pb-1">تفاصيل {isSale ? 'العميل' : 'المورد'}</h3>
           {isSale ? (
-            <p className="text-lg">{sale.sellerName || 'عميل نقدي'}</p>
+            <div>
+              <p className="text-lg">{clientName}</p>
+              {sellerName && <p className="text-sm text-gray-600">المندوب: {sellerName}</p>}
+            </div>
           ) : (
             <div>
               <p className="text-lg font-bold">{purchase.supplierId && typeof purchase.supplierId === 'object' ? (purchase.supplierId as Supplier).name : 'مورد'}</p>
@@ -47,12 +72,12 @@ export const PrintInvoice = React.forwardRef<HTMLDivElement, PrintInvoiceProps>(
         </div>
         <div className="text-left" style={{ direction: 'ltr' }}>
           <h3 className="font-bold text-gray-700 border-b mb-2 pb-1 text-right" style={{ direction: 'rtl' }}>حالة الدفع</h3>
-          <p className="text-lg font-bold">
-            {invoice.paymentStatus === 'paid' ? 'مدفوع بالكامل' : 
-             invoice.paymentStatus === 'partial' ? 'مدفوع جزئياً' : 'غير مدفوع'}
+          <p className="text-lg font-bold">{paymentLabel}</p>
+          <p>المبلغ المدفوع: {formatCurrency(isSale ? totals.paid : invoice.paidAmount)}</p>
+          <p>
+            المبلغ المتبقي:{' '}
+            {formatCurrency(isSale ? totals.remaining : (purchase.grandTotal || 0) - (invoice.paidAmount || 0))}
           </p>
-          <p>المبلغ المدفوع: {formatCurrency(invoice.paidAmount)}</p>
-          <p>المبلغ المتبقي: {formatCurrency((isSale ? saleNet : purchase.grandTotal) - invoice.paidAmount)}</p>
         </div>
       </div>
 
@@ -69,21 +94,23 @@ export const PrintInvoice = React.forwardRef<HTMLDivElement, PrintInvoiceProps>(
         </thead>
         <tbody>
           {isSale ? (
-            <tr className="border-b">
-              <td className="py-3 px-4">1</td>
-              <td className="py-3 px-4">
-                <p className="font-bold">{sale.name}</p>
-                <p className="text-sm text-gray-500">{sale.modelNumber}</p>
-              </td>
-              <td className="py-3 px-4 text-center">
-                <span>{sale.quantity}</span>
-                {(sale.returnedQuantity || 0) > 0 && (
-                  <span className="block text-sm text-gray-600">(مرتجع {sale.returnedQuantity})</span>
-                )}
-              </td>
-              <td className="py-3 px-4 text-center">{formatCurrency(sale.price)}</td>
-              <td className="py-3 px-4 text-left font-bold">{formatCurrency(sale.total)}</td>
-            </tr>
+            saleLines.map((line, idx) => (
+              <tr key={line._id || idx} className="border-b">
+                <td className="py-3 px-4">{idx + 1}</td>
+                <td className="py-3 px-4">
+                  <p className="font-bold">{line.name}</p>
+                  <p className="text-sm text-gray-500">{line.modelNumber}</p>
+                </td>
+                <td className="py-3 px-4 text-center">
+                  <span>{line.quantity}</span>
+                  {(line.returnedQuantity || 0) > 0 && (
+                    <span className="block text-sm text-gray-600">(مرتجع {line.returnedQuantity})</span>
+                  )}
+                </td>
+                <td className="py-3 px-4 text-center">{formatCurrency(line.price)}</td>
+                <td className="py-3 px-4 text-left font-bold">{formatCurrency(line.total)}</td>
+              </tr>
+            ))
           ) : (
             purchase.items && purchase.items.map((item, idx) => (
               <tr key={idx} className="border-b">
@@ -120,15 +147,15 @@ export const PrintInvoice = React.forwardRef<HTMLDivElement, PrintInvoiceProps>(
               </div>
             </>
           )}
-          {isSale && (sale.returnedAmount || 0) > 0 && (
+          {isSale && totals.returned > 0 && (
             <div className="flex justify-between">
               <span>المرتجع:</span>
-              <span>{formatCurrency(sale.returnedAmount || 0)}</span>
+              <span>{formatCurrency(totals.returned)}</span>
             </div>
           )}
           <div className="flex justify-between text-xl font-bold border-t pt-2 mt-2">
             <span>الإجمالي النهائي:</span>
-            <span>{formatCurrency(isSale ? saleNet : purchase.grandTotal)}</span>
+            <span>{formatCurrency(isSale ? totals.net : purchase.grandTotal)}</span>
           </div>
         </div>
       </div>
