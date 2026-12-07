@@ -60,9 +60,9 @@ const formatCurrency = (amount: number) =>
   new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 2 }).format(amount);
 
 const paymentStatusConfig: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
-  paid:    { label: 'مدفوع',          color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30', icon: <CheckCircle2 size={12} /> },
-  partial: { label: 'مدفوع جزئياً',  color: 'bg-amber-500/10 text-amber-400 border-amber-500/30',      icon: <Clock size={12} /> },
-  unpaid:  { label: 'غير مدفوع',      color: 'bg-red-500/10 text-red-400 border-red-500/30',            icon: <AlertCircle size={12} /> }
+  paid:    { label: 'مدفوعة',          color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30', icon: <CheckCircle2 size={12} /> },
+  partial: { label: 'مدفوعة جزئيًا',  color: 'bg-amber-500/10 text-amber-400 border-amber-500/30',      icon: <Clock size={12} /> },
+  unpaid:  { label: 'غير مدفوعة',      color: 'bg-red-500/10 text-red-400 border-red-500/30',            icon: <AlertCircle size={12} /> }
 };
 
 interface ClientPaymentLog {

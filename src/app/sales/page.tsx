@@ -595,7 +595,7 @@ export default function SalesPage() {
                         break;
                       case 'partial':
                         statusClass = 'bg-yellow-100 text-yellow-800 border-yellow-300';
-                        statusLabel = 'جزئية';
+                        statusLabel = 'مدفوعة جزئيًا';
                         break;
                       default:
                         statusClass = 'bg-red-100 text-red-800 border-red-300';
@@ -748,11 +748,11 @@ export default function SalesPage() {
                     switch (groupStatus) {
                       case 'paid':
                         statusClass = 'bg-green-100 text-green-800 border-green-300';
-                        statusLabel = 'مدفوعة بالكامل';
+                        statusLabel = 'مدفوعة';
                         break;
                       case 'partial':
                         statusClass = 'bg-yellow-100 text-yellow-800 border-yellow-300';
-                        statusLabel = 'جزئية';
+                        statusLabel = 'مدفوعة جزئيًا';
                         break;
                       default:
                         statusClass = 'bg-red-100 text-red-800 border-red-300';
@@ -861,7 +861,7 @@ export default function SalesPage() {
                               break;
                             case 'partial':
                               subStatusClass = 'bg-yellow-900/30 text-yellow-400 border-yellow-800/40';
-                              subStatusLabel = 'جزئية';
+                              subStatusLabel = 'مدفوعة جزئيًا';
                               break;
                             default:
                               subStatusClass = 'bg-red-900/30 text-red-400 border-red-800/40';
@@ -1363,7 +1363,7 @@ export default function SalesPage() {
                         <p className="text-sm text-gray-300">المبلغ المدفوع الكلي: {formatCurrency(log.changes?.after?.paidAmount || 0)}</p>
                         <p className="text-sm text-gray-300">إجمالي الفاتورة: {formatCurrency(log.changes?.after?.total || 0)}</p>
                         <p className="text-sm text-gray-300">حالة الدفع: {
-                          log.changes?.after?.paymentStatus === 'paid' ? 'مدفوعة بالكامل' :
+                          log.changes?.after?.paymentStatus === 'paid' ? 'مدفوعة' :
                             log.changes?.after?.paymentStatus === 'partial' ? 'مدفوعة جزئيًا' : 'غير مدفوعة'
                         }</p>
                       </div>

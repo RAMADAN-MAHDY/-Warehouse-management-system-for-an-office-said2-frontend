@@ -32,9 +32,9 @@ export const PrintInvoice = React.forwardRef<HTMLDivElement, PrintInvoiceProps>(
     : '';
 
   const paymentLabel =
-    (isSale ? totals.paymentStatus : invoice.paymentStatus) === 'paid' ? 'مدفوع بالكامل'
-      : (isSale ? totals.paymentStatus : invoice.paymentStatus) === 'partial' ? 'مدفوع جزئياً'
-        : 'غير مدفوع';
+    (isSale ? totals.paymentStatus : invoice.paymentStatus) === 'paid' ? 'مدفوعة'
+      : (isSale ? totals.paymentStatus : invoice.paymentStatus) === 'partial' ? 'مدفوعة جزئيًا'
+        : 'غير مدفوعة';
 
   return (
     <div ref={ref} className="p-8 bg-white text-black font-sans dir-rtl text-right print-area" style={{ direction: 'rtl' }}>

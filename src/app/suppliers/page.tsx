@@ -472,8 +472,8 @@ export default function SuppliersPage() {
                                   invoice.paymentStatus === 'partial' ? 'bg-yellow-900/50 text-yellow-400' :
                                   'bg-red-900/50 text-red-400'
                                 }`}>
-                                  {invoice.paymentStatus === 'paid' ? 'مدفوع' :
-                                   invoice.paymentStatus === 'partial' ? 'جزئي' : 'غير مدفوع'}
+                                  {invoice.paymentStatus === 'paid' ? 'مدفوعة' :
+                                   invoice.paymentStatus === 'partial' ? 'مدفوعة جزئيًا' : 'غير مدفوعة'}
                                 </span>
                               </TableCell>
                             </TableRow>

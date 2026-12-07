@@ -316,13 +316,13 @@ export default function DashboardHome() {
               تنبيهات سريعة
             </h3>
 
-            {/* فواتير غير مدفوعة / مدفوعة جزئياً */}
+            {/* فواتير غير مدفوعة / مدفوعة جزئيًا */}
             {fin && (fin.unpaidInvoicesCount ?? 0) + (fin.partiallyPaidCount ?? 0) > 0 && (
               <AlertRow
                 icon={<CreditCard size={18} className="text-red-400" />}
                 label="فواتير معلّقة"
                 value={`${(fin.unpaidInvoicesCount ?? 0) + (fin.partiallyPaidCount ?? 0)}`}
-                sublabel={`${fin.unpaidInvoicesCount ?? 0} غير مدفوعة · ${fin.partiallyPaidCount ?? 0} جزئية`}
+                sublabel={`${fin.unpaidInvoicesCount ?? 0} غير مدفوعة · ${fin.partiallyPaidCount ?? 0} مدفوعة جزئيًا`}
                 accentColor="red"
                 href="/sales"
               />
