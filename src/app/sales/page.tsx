@@ -19,7 +19,7 @@ import {
   ChevronUp,
   Layers
 } from 'lucide-react';
-import { saleService, itemService, returnService, representativeService, authService, clientService } from '@/services/api';
+import { saleService, itemService, returnService, representativeService, authService, clientService, treasuryService } from '@/services/api';
 import { SaleInvoice, Item, Representative, Client } from '@/types';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
@@ -80,6 +80,20 @@ export default function SalesPage() {
   const debouncedListSearch = useDebouncedValue(listSearch.trim());
   const [pagination, setPagination] = useState({ totalPages: 1, total: 0 });
   const [isModalOpen, setIsModalOpen] = useState(false);
+  // الخزينة: صناديق الكاش اللي الدفعة الأولى بتتحصل فيها (إلزامية لو فيه مبلغ مدفوع)
+  const [payAccounts, setPayAccounts] = useState<any[]>([]);
+  const [payAccountId, setPayAccountId] = useState('');
+  useEffect(() => {
+    if (!isModalOpen) return;
+    treasuryService
+      .getAccounts()
+      .then((res) => {
+        const cashOnly = res.status ? (res.data || []).filter((a: any) => a.type === 'cash') : [];
+        setPayAccounts(cashOnly);
+        setPayAccountId((prev) => prev || (cashOnly.length > 0 ? cashOnly[0]._id : ''));
+      })
+      .catch(() => setPayAccounts([]));
+  }, [isModalOpen]);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingSale, setEditingSale] = useState<SaleInvoice | null>(null);
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
@@ -297,6 +311,10 @@ export default function SalesPage() {
       toast.error('يرجى اختيار منتج وإضافته للسلة');
       return;
     }
+    if (saleData.paidAmount > 0 && !payAccountId) {
+      toast.error('لازم تختار صندوق الخزينة اللي المبلغ المدفوع يتحصل فيه. لو مفيش صندوق كاش، اعمل صندوق الأول من شاشة الخزينة.');
+      return;
+    }
 
     try {
       const response = await saleService.createGroup({
@@ -310,7 +328,8 @@ export default function SalesPage() {
         representativeId: saleData.representativeId || undefined,
         clientId: saleData.clientId || undefined,
         clientName: saleData.clientName || undefined,
-        paidAmount: saleData.paidAmount
+        paidAmount: saleData.paidAmount,
+        accountId: saleData.paidAmount > 0 ? payAccountId : undefined
       });
 
       if (response.status) {
@@ -1160,6 +1179,26 @@ export default function SalesPage() {
                 onChange={(e) => setSaleData({ ...saleData, paidAmount: parseFloat(e.target.value) || 0 })}
               />
             </div>
+            {saleData.paidAmount > 0 && (
+              payAccounts.length > 0 ? (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-300">الصندوق اللي المبلغ المدفوع يتحصل فيه <span className="text-red-400">*</span></label>
+                  <select
+                    className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                    value={payAccountId}
+                    onChange={(e) => setPayAccountId(e.target.value)}
+                  >
+                    {payAccounts.map((account: any) => (
+                      <option key={account._id} value={account._id}>{account.name}</option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+                  مفيش صندوق كاش في الخزينة. لازم تعمل صندوق الأول من شاشة الخزينة قبل ما تسجل أي دفعة.
+                </div>
+              )
+            )}
 
             <div className="flex gap-3 pt-4 border-t border-gray-800">
               <Button type="submit" variant="primary" className="flex-1">

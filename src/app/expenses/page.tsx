@@ -79,7 +79,11 @@ export default function ExpensesPage() {
     treasuryService
       .getAccounts()
       .then((res) => {
-        if (res.status) setAccounts(res.data || []);
+        if (res.status) {
+          const cashOnly = (res.data || []).filter((a: TreasuryAccount) => a.type === 'cash');
+          setAccounts(cashOnly);
+          setAccountId((prev) => prev || (cashOnly.length > 0 ? cashOnly[0]._id : ''));
+        }
       })
       .catch(() => setAccounts([]));
   }, []);
@@ -110,6 +114,11 @@ export default function ExpensesPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    // المصروف المدفوع بقى صندوقه إلزامي وقت الإنشاء
+    if (!editingExpense && formData.paidAmount > 0 && !accountId) {
+      toast.error('لازم تختار صندوق الخزينة اللي المصروف بيتصرف منه. لو مفيش صندوق كاش، اعمل صندوق الأول من شاشة الخزينة.');
+      return;
+    }
     setFormLoading(true);
     try {
       const payload = { ...formData, accountId: accountId || undefined };
@@ -352,13 +361,16 @@ export default function ExpensesPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-300">الصندوق اللي المبلغ المدفوع يخرج منه (اختياري)</label>
+            <label className="text-sm font-medium text-gray-300">
+              الصندوق اللي المبلغ المدفوع يخرج منه
+              {formData.paidAmount > 0 && <span className="text-red-400"> *</span>}
+            </label>
             <select
               className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
             >
-              <option value="">بدون صندوق (زي الأول)</option>
+              {formData.paidAmount > 0 ? null : <option value="">بدون صندوق (زي الأول)</option>}
               {accounts.map((account) => (
                 <option key={account._id} value={account._id}>
                   {account.name}

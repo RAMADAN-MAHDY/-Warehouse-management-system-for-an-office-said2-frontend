@@ -16,7 +16,7 @@ import {
   RotateCcw,
   DollarSign
 } from 'lucide-react';
-import { purchaseInvoiceService, supplierService, itemService, authService } from '@/services/api';
+import { purchaseInvoiceService, supplierService, itemService, authService, treasuryService } from '@/services/api';
 import { PurchaseInvoice, Supplier, Item, PurchaseInvoicePayment } from '@/types';
 import { PrintInvoice } from '@/components/PrintInvoice';
 import AddPaymentModal from '@/components/purchases/AddPaymentModal';
@@ -82,6 +82,21 @@ export default function PurchaseInvoicesPage() {
     grandTotal: 0,
     paidAmount: 0
   });
+
+  // الخزينة: صناديق الكاش اللي الدفعة الأولى بتتصرف منها (إلزامية لو فيه مبلغ مدفوع)
+  const [payAccounts, setPayAccounts] = useState<any[]>([]);
+  const [payAccountId, setPayAccountId] = useState('');
+  useEffect(() => {
+    if (!isModalOpen) return;
+    treasuryService
+      .getAccounts()
+      .then((res) => {
+        const cashOnly = res.status ? (res.data || []).filter((a: any) => a.type === 'cash') : [];
+        setPayAccounts(cashOnly);
+        setPayAccountId((prev) => prev || (cashOnly.length > 0 ? cashOnly[0]._id : ''));
+      })
+      .catch(() => setPayAccounts([]));
+  }, [isModalOpen]);
 
   // Calculate totals
   const calculateTotals = (items: PurchaseInvoiceItemForm[], tax: number = 0, discount: number = 0) => {
@@ -278,9 +293,14 @@ export default function PurchaseInvoicesPage() {
 
   const handleSaveInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData.paidAmount > 0 && !payAccountId) {
+      toast.error('لازم تختار صندوق الخزينة اللي المبلغ المدفوع بيتصرف منه. لو مفيش صندوق كاش، اعمل صندوق الأول من شاشة الخزينة.');
+      return;
+    }
     try {
       const response = await purchaseInvoiceService.create({
         ...formData,
+        accountId: formData.paidAmount > 0 ? payAccountId : undefined,
         items: invoiceItems.map(item => ({
           ...item,
           lineTotal: item.qty * item.unitCost
@@ -637,6 +657,26 @@ export default function PurchaseInvoicesPage() {
                 value={formData.paidAmount}
                 onChange={(e) => setFormData({ ...formData, paidAmount: parseFloat(e.target.value) || 0 })}
               />
+            {formData.paidAmount > 0 && (
+              payAccounts.length > 0 ? (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-300">الصندوق اللي المبلغ المدفوع بيتصرف منه <span className="text-red-400">*</span></label>
+                  <select
+                    className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                    value={payAccountId}
+                    onChange={(e) => setPayAccountId(e.target.value)}
+                  >
+                    {payAccounts.map((account: any) => (
+                      <option key={account._id} value={account._id}>{account.name}</option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+                  مفيش صندوق كاش في الخزينة. لازم تعمل صندوق الأول من شاشة الخزينة قبل ما تسجل أي دفعة.
+                </div>
+              )
+            )}
             </div>
           </div>
 

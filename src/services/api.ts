@@ -114,7 +114,7 @@ export const saleService = {
     const response = await axiosInstance.post(`/api/sales/${id}/payment`, data);
     return response.data;
   },
-  createGroup: async (data: { items: Array<{ modelNumber: string; name: string; quantity: number; price: number }>; sellerName?: string; clientName?: string; clientId?: string; representativeId?: string; paidAmount?: number }) => {
+  createGroup: async (data: { items: Array<{ modelNumber: string; name: string; quantity: number; price: number }>; sellerName?: string; clientName?: string; clientId?: string; representativeId?: string; paidAmount?: number; accountId?: string }) => {
     const response = await axiosInstance.post('/api/sales/group', data);
     return response.data;
   },
@@ -228,7 +228,7 @@ export const purchaseInvoiceService = {
     const response = await axiosInstance.get(`/api/purchase-invoices/${id}`);
     return response.data;
   },
-  create: async (invoice: Partial<PurchaseInvoice>) => {
+  create: async (invoice: Partial<PurchaseInvoice> & { accountId?: string }) => {
     const response = await axiosInstance.post('/api/purchase-invoices', invoice);
     return response.data;
   },
