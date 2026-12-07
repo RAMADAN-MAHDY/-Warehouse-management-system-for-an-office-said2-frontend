@@ -52,7 +52,7 @@ export default function AddSalePaymentModal({
   const titleText = groupTarget
     ? `تسجيل دفعة للمجموعة (${groupTarget.title || groupTarget.groupId})`
     : sale
-    ? `تسجيل دفعة - فاتورة بيع #${sale.modelNumber}`
+    ? `تسجيل دفعة - فاتورة بيع #${sale.invoiceNumber || sale.modelNumber}`
     : 'تسجيل دفعة';
 
   useEffect(() => {
@@ -65,7 +65,12 @@ export default function AddSalePaymentModal({
       treasuryService
         .getAccounts()
         .then((res) => {
-          if (res.status) setAccounts(res.data || []);
+          const cashOnly = res.status
+            ? (res.data || []).filter((a: TreasuryAccount) => a.type === 'cash')
+            : [];
+          setAccounts(cashOnly);
+          // الصندوق إلزامي: بنختار أول صندوق كاش تلقائيًا
+          setAccountId(cashOnly.length > 0 ? cashOnly[0]._id : '');
         })
         .catch(() => setAccounts([]));
     }
@@ -74,6 +79,11 @@ export default function AddSalePaymentModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sale && !groupTarget) return;
+
+    if (!accountId) {
+      toast.error('لازم تختار الصندوق اللي الدفعة تدخله. لو مفيش صندوق كاش، اعمل صندوق الأول من شاشة الخزينة.');
+      return;
+    }
 
     const numAmount = parseFloat(amount);
     if (isNaN(numAmount) || numAmount <= 0) {
@@ -216,25 +226,29 @@ export default function AddSalePaymentModal({
           />
         </div>
 
-        {/* الصندوق (اختياري) */}
-        {accounts.length > 0 && (
+        {/* الصندوق (إلزامي) */}
+        {accounts.length > 0 ? (
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-gray-300 flex items-center gap-2">
               <Wallet size={16} className="text-blue-400" />
-              الصندوق اللي الدفعة تدخله (اختياري)
+              الصندوق اللي الدفعة تدخله
+              <span className="text-red-400">*</span>
             </label>
             <select
               className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none"
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
             >
-              <option value="">بدون صندوق (زي الأول)</option>
               {accounts.map((account) => (
                 <option key={account._id} value={account._id}>
                   {account.name}
                 </option>
               ))}
             </select>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+            مفيش صندوق كاش في الخزينة. لازم تعمل صندوق الأول من شاشة الخزينة قبل ما تسجل أي دفعة.
           </div>
         )}
 
