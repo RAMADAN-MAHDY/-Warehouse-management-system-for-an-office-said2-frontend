@@ -52,6 +52,8 @@ export default function DashboardPage() {
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ totalPages: 1, total: 0 });
   const [totalInventoryValue, setTotalInventoryValue] = useState(0);
+  // لما السيرفر يرد 429: مانعرضش «لا توجد أصناف» ولا «الإجمالي ٠» كأن المخزن فاضي
+  const [rateLimited, setRateLimited] = useState(false);
   const [lowStockItems, setLowStockItems] = useState<Item[]>([]);
   const [lowStockLoading, setLowStockLoading] = useState(true);
   const [lowStockPage, setLowStockPage] = useState(1);
@@ -85,9 +87,15 @@ export default function DashboardPage() {
         setItems(response.data);
         setPagination(response.pagination);
         setTotalInventoryValue(response.totalInventoryValue || 0);
+        setRateLimited(false);
       }
-    } catch (error) {
-      toast.error('حدث خطأ أثناء جلب البيانات');
+    } catch (error: any) {
+      if (error?.response?.status === 429) {
+        // بنسيب آخر بيانات معروضة زي ما هي وبنوضح إن فيه ضغط على السيستم
+        setRateLimited(true);
+      } else {
+        toast.error('حدث خطأ أثناء جلب البيانات');
+      }
     } finally {
       setLoading(false);
     }
@@ -422,7 +430,9 @@ export default function DashboardPage() {
                 />
               </div>
               <span className="text-sm font-medium text-gray-400 mr-2 bg-gray-800/50 px-2 py-0.5 rounded-full border border-gray-700/50">
-                (إجمالي القيمة: {formatCurrency(totalInventoryValue)})
+                {rateLimited && items.length === 0
+                  ? '(إجمالي القيمة: غير متاح دلوقتي)'
+                  : `(إجمالي القيمة: ${formatCurrency(totalInventoryValue)})`}
               </span>
             </div>
           </div>
@@ -496,7 +506,9 @@ export default function DashboardPage() {
                 {items.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center text-gray-500 text-sm italic py-8">
-                      {archivedView ? 'لا توجد أصناف مؤرشفة' : 'لا توجد أصناف'}
+                      {rateLimited
+                        ? 'فيه طلبات كتير على السيستم في الوقت الحالي. استنى شوية وجرّب تحديث الصفحة.'
+                        : (archivedView ? 'لا توجد أصناف مؤرشفة' : 'لا توجد أصناف')}
                     </TableCell>
                   </TableRow>
                 )}

@@ -58,6 +58,19 @@ axiosInstance.interceptors.response.use(
           toast.error(errorMessage);
         }
       }
+    } else if (error.response?.status === 429) {
+      // طلبات كتير في وقت قصير: نقول للتاجر بالعربي يستنى، وما نفضيش الشاشة
+      const msg = error.response.data?.message || 'طلبات كتير في وقت قصير. استنى شوية وجرّب تاني.';
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('rate-limited', { detail: { message: msg } }));
+        const now = Date.now();
+        const g = window as unknown as { __lastRateToast?: number };
+        if (!g.__lastRateToast || now - g.__lastRateToast > 8000) {
+          g.__lastRateToast = now;
+          const { toast } = await import('sonner');
+          toast.error(msg);
+        }
+      }
     } else if (error.response?.status === 403) {
       // Forbidden - Banned or unauthorized
       const msg = error.response.data?.message || error.response.data?.error?.message;
