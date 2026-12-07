@@ -529,6 +529,10 @@ export const treasuryService = {
     const response = await axiosInstance.post(`/api/treasury/accounts/${id}/open`);
     return response.data;
   },
+  deleteAccount: async (id: string) => {
+    const response = await axiosInstance.delete(`/api/treasury/accounts/${id}`);
+    return response.data;
+  },
   getSummary: async () => {
     const response = await axiosInstance.get('/api/treasury/summary');
     return response.data;

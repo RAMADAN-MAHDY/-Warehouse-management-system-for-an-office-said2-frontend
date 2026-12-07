@@ -15,6 +15,7 @@ import {
   Search,
   Lock,
   Unlock,
+  Trash2,
 } from 'lucide-react';
 import { treasuryService } from '@/services/api';
 import { TreasuryAccount, TreasuryEntry, TreasurySummary } from '@/types';
@@ -174,6 +175,14 @@ export default function TreasuryPage() {
       if (res.status) {
         toast.success('تم تسجيل الحركة');
         setEntryModal(false);
+        const created = res.data;
+        if (created && created._id) {
+          const account = accounts.find((a) => a._id === created.accountId);
+          setEntries((prev) => [
+            { ...created, accountId: account ? { _id: account._id, name: account.name, type: account.type } : created.accountId },
+            ...prev,
+          ]);
+        }
         refreshAll();
       } else {
         toast.error(res.message || 'فشل تسجيل الحركة');
@@ -258,6 +267,20 @@ export default function TreasuryPage() {
       if (res.status) {
         toast.success(editingAccount ? 'تم تعديل الصندوق' : 'تم إنشاء الصندوق');
         setAccountModal(false);
+        // بنحدّث القايمة فورًا من رد السيرفر عشان الصندوق يظهر من غير إعادة تحميل
+        const saved = res.data;
+        if (saved && saved._id) {
+          setAccounts((prev) => {
+            const exists = prev.some((a) => a._id === saved._id);
+            const normalized = {
+              ...saved,
+              balance: saved.balance ?? Number(saved.openingBalance || 0),
+              totalIn: saved.totalIn ?? 0,
+              totalOut: saved.totalOut ?? 0,
+            };
+            return exists ? prev.map((a) => (a._id === saved._id ? normalized : a)) : [...prev, normalized];
+          });
+        }
         refreshAll();
       } else {
         toast.error(res.message || 'فشل حفظ الصندوق');
@@ -280,6 +303,22 @@ export default function TreasuryPage() {
       }
     } catch (error) {
       toast.error(getErrorMessage(error, 'تعذر تغيير حالة الصندوق'));
+    }
+  };
+
+  const handleDeleteAccount = async (account: TreasuryAccount) => {
+    if (!confirm(`حذف الصندوق «${account.name}»؟ الحذف مسموح بس لو مفيش عليه حركات سارية.`)) return;
+    try {
+      const res = await treasuryService.deleteAccount(account._id);
+      if (res.status) {
+        toast.success('تم حذف الصندوق');
+        setAccounts((prev) => prev.filter((a) => a._id !== account._id));
+        refreshAll();
+      } else {
+        toast.error(res.message || 'تعذر حذف الصندوق');
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'تعذر حذف الصندوق'));
     }
   };
 
@@ -431,6 +470,14 @@ export default function TreasuryPage() {
                         className={account.isActive ? 'text-amber-400' : 'text-green-400'}
                       >
                         {account.isActive ? <Lock size={15} /> : <Unlock size={15} />}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDeleteAccount(account)}
+                        className="text-red-400 hover:text-red-300 hover:bg-red-900/20"
+                      >
+                        <Trash2 size={15} />
                       </Button>
                     </div>
                   </div>
