@@ -11,8 +11,8 @@ import {
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
-import { expenseService } from '@/services/api';
-import { Expense } from '@/types';
+import { expenseService, treasuryService } from '@/services/api';
+import { Expense, TreasuryAccount } from '@/types';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { 
@@ -48,6 +48,10 @@ export default function ExpensesPage() {
     paidAmount: 0
   });
 
+  // الخزينة: الصندوق اللي المبلغ المدفوع بيتسجل عليه (اختياري)
+  const [accounts, setAccounts] = useState<TreasuryAccount[]>([]);
+  const [accountId, setAccountId] = useState('');
+
   const fetchExpenses = async () => {
     setLoading(true);
     try {
@@ -70,6 +74,16 @@ export default function ExpensesPage() {
     fetchExpenses();
   }, [page]);
 
+  // بنجيب الصناديق مرة واحدة عشان نعرضها في نموذج المصروف
+  useEffect(() => {
+    treasuryService
+      .getAccounts()
+      .then((res) => {
+        if (res.status) setAccounts(res.data || []);
+      })
+      .catch(() => setAccounts([]));
+  }, []);
+
   const handleDelete = async (id: string) => {
     if (!confirm('هل أنت متأكد من حذف هذا المصروف؟')) return;
     try {
@@ -90,6 +104,7 @@ export default function ExpensesPage() {
       amount: expense.amount,
       paidAmount: expense.paidAmount
     });
+    setAccountId('');
     setIsModalOpen(true);
   };
 
@@ -97,11 +112,12 @@ export default function ExpensesPage() {
     e.preventDefault();
     setFormLoading(true);
     try {
+      const payload = { ...formData, accountId: accountId || undefined };
       let response;
       if (editingExpense) {
-        response = await expenseService.update(editingExpense._id, formData);
+        response = await expenseService.update(editingExpense._id, payload);
       } else {
-        response = await expenseService.create(formData);
+        response = await expenseService.create(payload);
       }
 
       if (response.status) {
@@ -109,6 +125,7 @@ export default function ExpensesPage() {
         setIsModalOpen(false);
         setEditingExpense(null);
         setFormData({ description: '', amount: 0, paidAmount: 0 });
+        setAccountId('');
         fetchExpenses();
       }
     } catch (error) {
@@ -142,6 +159,7 @@ export default function ExpensesPage() {
           onClick={() => {
             setEditingExpense(null);
             setFormData({ description: '', amount: 0  , paidAmount: 0 });
+            setAccountId('');
             setIsModalOpen(true);
           }}
         >
@@ -331,6 +349,22 @@ export default function ExpensesPage() {
               value={formData.paidAmount || ''}
               onChange={(e) => setFormData({ ...formData, paidAmount: parseFloat(e.target.value) || 0 })}
             />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-300">الصندوق اللي المبلغ المدفوع يخرج منه (اختياري)</label>
+            <select
+              className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
+            >
+              <option value="">بدون صندوق (زي الأول)</option>
+              {accounts.map((account) => (
+                <option key={account._id} value={account._id}>
+                  {account.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="pt-4 flex gap-3">

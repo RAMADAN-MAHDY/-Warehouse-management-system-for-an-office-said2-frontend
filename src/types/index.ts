@@ -299,3 +299,47 @@ export interface AuthState {
 export interface ClientListResponse extends ApiResponse<Client[]> {
   pagination: Pagination;
 }
+
+// ===== الخزينة (مقبوضات ومدفوعات) =====
+export interface TreasuryAccount {
+  _id: string;
+  name: string;
+  type: 'cash' | 'bank';
+  openingBalance: number;
+  note?: string | null;
+  isActive: boolean;
+  balance?: number;
+  totalIn?: number;
+  totalOut?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type TreasuryEntryMethod = 'cash' | 'bank_transfer' | 'cheque' | 'other' | 'transfer';
+
+export interface TreasuryEntry {
+  _id: string;
+  accountId: string | { _id: string; name: string; type?: string };
+  direction: 'in' | 'out';
+  amount: number;
+  method: TreasuryEntryMethod;
+  date: string;
+  description: string;
+  referenceType: string;
+  referenceId?: string | null;
+  referenceLabel?: string | null;
+  transferGroupId?: string | null;
+  status: 'active' | 'voided';
+  voidReason?: string | null;
+  createdAt?: string;
+}
+
+export interface TreasurySummary {
+  cash: number;
+  bank: number;
+  total: number;
+  accountsCount: number;
+  monthIn: number;
+  monthOut: number;
+  monthNet: number;
+}

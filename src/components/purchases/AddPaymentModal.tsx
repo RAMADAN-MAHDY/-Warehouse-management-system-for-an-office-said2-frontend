@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { DollarSign, Calendar, CreditCard, Hash, FileText } from 'lucide-react';
+import { DollarSign, Calendar, CreditCard, Hash, FileText, Wallet } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
-import { purchaseInvoiceService } from '@/services/api';
-import { PurchaseInvoice } from '@/types';
+import { purchaseInvoiceService, treasuryService } from '@/services/api';
+import { PurchaseInvoice, TreasuryAccount } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -28,6 +28,9 @@ export default function AddPaymentModal({
   const [referenceNumber, setReferenceNumber] = useState('');
   const [note, setNote] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  // الخزينة: الصندوق اللي الدفعة هتتسجل فيه (اختياري — لو مفيش صناديق مش هيظهر)
+  const [accounts, setAccounts] = useState<TreasuryAccount[]>([]);
+  const [accountId, setAccountId] = useState('');
 
   const remainingDebt = invoice ? Math.max(0, invoice.grandTotal - invoice.paidAmount) : 0;
 
@@ -38,6 +41,13 @@ export default function AddPaymentModal({
       setReferenceNumber('');
       setNote('');
       setDate(new Date().toISOString().split('T')[0]);
+      setAccountId('');
+      treasuryService
+        .getAccounts()
+        .then((res) => {
+          if (res.status) setAccounts(res.data || []);
+        })
+        .catch(() => setAccounts([]));
     }
   }, [isOpen, invoice, remainingDebt]);
 
@@ -64,6 +74,7 @@ export default function AddPaymentModal({
         referenceNumber: referenceNumber.trim() || undefined,
         note: note.trim() || undefined,
         date: date || undefined,
+        accountId: accountId || undefined,
       });
 
       if (response.status) {
@@ -188,6 +199,28 @@ export default function AddPaymentModal({
             onChange={(e) => setNote(e.target.value)}
           />
         </div>
+
+        {/* الصندوق (اختياري) */}
+        {accounts.length > 0 && (
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-gray-300 flex items-center gap-2">
+              <Wallet size={16} className="text-blue-400" />
+              الصندوق اللي الدفعة تخرج منه (اختياري)
+            </label>
+            <select
+              className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none"
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
+            >
+              <option value="">بدون صندوق (زي الأول)</option>
+              {accounts.map((account) => (
+                <option key={account._id} value={account._id}>
+                  {account.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="pt-4 flex gap-3">

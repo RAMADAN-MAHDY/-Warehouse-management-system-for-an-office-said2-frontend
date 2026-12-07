@@ -18,6 +18,7 @@ import {
   MessageSquare,
   GraduationCap,
   ClipboardCheck,
+  Landmark,
 } from 'lucide-react';
 
 export const navItems = [
@@ -35,6 +36,7 @@ export const navItems = [
   { name: 'فواتير المشتريات', href: '/purchase-invoices', icon: FileText },
   { name: 'الأرباح والتقارير', href: '/profit', icon: TrendingUp },
   { name: 'المصروفات', href: '/expenses', icon: Wallet },
+  { name: 'الخزينة', href: '/treasury', icon: Landmark },
   { name: 'المستخدمون', href: '/users', icon: Users, roles: ['admin'] },
   { name: 'الاشتراك', href: '/subscription', icon: CreditCard },
   { name: 'تعلّم النظام', href: '/learn', icon: GraduationCap },

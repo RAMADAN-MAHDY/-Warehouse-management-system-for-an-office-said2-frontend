@@ -110,7 +110,7 @@ export const saleService = {
     });
     return response.data;
   },
-  addPayment: async (id: string, data: { amount: number; method?: string; referenceNumber?: string; note?: string }) => {
+  addPayment: async (id: string, data: { amount: number; method?: string; referenceNumber?: string; note?: string; accountId?: string }) => {
     const response = await axiosInstance.post(`/api/sales/${id}/payment`, data);
     return response.data;
   },
@@ -118,7 +118,7 @@ export const saleService = {
     const response = await axiosInstance.post('/api/sales/group', data);
     return response.data;
   },
-  addGroupPayment: async (groupId: string, data: { amount: number; method?: string; referenceNumber?: string; note?: string }) => {
+  addGroupPayment: async (groupId: string, data: { amount: number; method?: string; referenceNumber?: string; note?: string; accountId?: string }) => {
     const response = await axiosInstance.post(`/api/sales/group/${groupId}/payment`, data);
     return response.data;
   },
@@ -251,7 +251,7 @@ export const purchaseInvoiceService = {
     const response = await axiosInstance.get(`/api/purchase-invoices/${invoiceId}/payments`);
     return response.data;
   },
-  addPayment: async (invoiceId: string, data: { amount: number; method?: string; referenceNumber?: string; note?: string; date?: string }) => {
+  addPayment: async (invoiceId: string, data: { amount: number; method?: string; referenceNumber?: string; note?: string; date?: string; accountId?: string }) => {
     const response = await axiosInstance.post(`/api/purchase-invoices/${invoiceId}/payments`, data);
     return response.data;
   },
@@ -503,6 +503,80 @@ export const clientService = {
   },
   getPayments: async (id: string) => {
     const response = await axiosInstance.get(`/api/clients/${id}/payments`);
+    return response.data;
+  }
+};
+
+// ===== الخزينة: صناديق وحركات وتحويلات =====
+export const treasuryService = {
+  getAccounts: async (params?: { includeClosed?: boolean }) => {
+    const response = await axiosInstance.get('/api/treasury/accounts', { params });
+    return response.data;
+  },
+  createAccount: async (data: { name: string; type?: 'cash' | 'bank'; openingBalance?: number; note?: string }) => {
+    const response = await axiosInstance.post('/api/treasury/accounts', data);
+    return response.data;
+  },
+  updateAccount: async (id: string, data: { name?: string; type?: 'cash' | 'bank'; openingBalance?: number; note?: string }) => {
+    const response = await axiosInstance.put(`/api/treasury/accounts/${id}`, data);
+    return response.data;
+  },
+  closeAccount: async (id: string) => {
+    const response = await axiosInstance.post(`/api/treasury/accounts/${id}/close`);
+    return response.data;
+  },
+  openAccount: async (id: string) => {
+    const response = await axiosInstance.post(`/api/treasury/accounts/${id}/open`);
+    return response.data;
+  },
+  getSummary: async () => {
+    const response = await axiosInstance.get('/api/treasury/summary');
+    return response.data;
+  },
+  getEntries: async (params?: {
+    accountId?: string;
+    direction?: 'in' | 'out';
+    method?: string;
+    from?: string;
+    to?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    const response = await axiosInstance.get('/api/treasury/entries', { params });
+    return response.data;
+  },
+  createEntry: async (data: {
+    accountId: string;
+    direction: 'in' | 'out';
+    amount: number;
+    method?: string;
+    date?: string;
+    description: string;
+  }) => {
+    const response = await axiosInstance.post('/api/treasury/entries', data);
+    return response.data;
+  },
+  voidEntry: async (id: string, reason: string) => {
+    const response = await axiosInstance.post(`/api/treasury/entries/${id}/void`, { reason });
+    return response.data;
+  },
+  createTransfer: async (data: {
+    fromAccountId: string;
+    toAccountId: string;
+    amount: number;
+    date?: string;
+    description?: string;
+  }) => {
+    const response = await axiosInstance.post('/api/treasury/transfers', data);
+    return response.data;
+  },
+  voidTransfer: async (groupId: string, reason: string) => {
+    const response = await axiosInstance.post(`/api/treasury/transfers/${groupId}/void`, { reason });
+    return response.data;
+  },
+  exportExcel: async (params?: { accountId?: string; from?: string; to?: string }) => {
+    const response = await axiosInstance.get('/api/treasury/export', { params, responseType: 'blob' });
     return response.data;
   }
 };
