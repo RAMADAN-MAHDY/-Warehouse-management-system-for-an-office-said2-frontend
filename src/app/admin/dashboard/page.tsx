@@ -79,7 +79,7 @@ export default function AdminDashboard() {
             color="emerald"
           />
           <StatCard 
-            title="مدفوعات معلقة" 
+            title="مدفوعات معلّقة" 
             value={stats?.pendingPayments} 
             icon={<Clock className="text-amber-400" />} 
             color="amber"

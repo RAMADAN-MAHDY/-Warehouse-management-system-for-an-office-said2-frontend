@@ -73,7 +73,7 @@ export default function SubscriptionPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <UsageBar label="المنتجات" current={status?.usage.items} max={status?.limits.maxItems} color="blue" />
               <UsageBar label="عمليات البيع/الشراء" current={status?.usage.sales} max={status?.limits.maxSales} color="green" />
-              <UsageBar label="المصاريف" current={status?.usage.expenses} max={status?.limits.maxExpenses} color="purple" />
+              <UsageBar label="المصروفات" current={status?.usage.expenses} max={status?.limits.maxExpenses} color="purple" />
             </div>
           </div>
         </div>

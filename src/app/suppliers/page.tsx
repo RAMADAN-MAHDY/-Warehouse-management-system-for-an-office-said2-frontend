@@ -166,7 +166,7 @@ export default function SuppliersPage() {
       }
 
       if (response.status) {
-        toast.success(editingSupplier ? 'تم التعديل بنجاح' : 'تم الإضافة بنجاح');
+        toast.success(editingSupplier ? 'تم التعديل بنجاح' : 'تمت الإضافة بنجاح');
         setIsModalOpen(false);
         setIsEditModalOpen(false);
         setEditingSupplier(null);
@@ -213,7 +213,7 @@ export default function SuppliersPage() {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
           <Loader2 className="animate-spin text-blue-500" size={40} />
-          <p className="text-gray-400">جار تحميل الموردين...</p>
+          <p className="text-gray-400">جاري تحميل الموردين...</p>
         </div>
       ) : (
         <div className="w-full">
@@ -222,7 +222,7 @@ export default function SuppliersPage() {
               <TableRow>
                 <TableHead>الاسم</TableHead>
                 <TableHead>الهاتف</TableHead>
-                <TableHead>البريد الالكتروني</TableHead>
+                <TableHead>البريد الإلكتروني</TableHead>
                 <TableHead>العنوان</TableHead>
                 <TableHead>الرصيد</TableHead>
                 <TableHead>تاريخ الإنشاء</TableHead>
@@ -346,7 +346,7 @@ export default function SuppliersPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-300">البريد الالكتروني</label>
+              <label className="text-sm font-medium text-gray-300">البريد الإلكتروني</label>
               <input
                 type="email"
                 className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none"
@@ -440,7 +440,7 @@ export default function SuppliersPage() {
                 {invoicesLoading ? (
                   <div className="flex flex-col items-center justify-center py-10 gap-2">
                     <Loader2 className="animate-spin text-blue-500" size={30} />
-                    <p className="text-gray-400 text-sm">جار تحميل الفواتير...</p>
+                    <p className="text-gray-400 text-sm">جاري تحميل الفواتير...</p>
                   </div>
                 ) : purchaseInvoices.length === 0 ? (
                   <div className="text-center py-10 text-gray-500">
@@ -519,7 +519,7 @@ export default function SuppliersPage() {
                 {paymentsLoading ? (
                   <div className="flex flex-col items-center justify-center py-10 gap-2">
                     <Loader2 className="animate-spin text-emerald-500" size={30} />
-                    <p className="text-gray-400 text-sm">جار تحميل سجل الدفعات...</p>
+                    <p className="text-gray-400 text-sm">جاري تحميل سجل الدفعات...</p>
                   </div>
                 ) : supplierPayments.length === 0 ? (
                   <div className="text-center py-10 text-gray-500">

@@ -725,7 +725,7 @@ export default function DashboardPage() {
             </div>
             {/*  */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-300">الاجمالي</label>
+              <label className="text-sm font-medium text-gray-300">الإجمالي</label>
               <p className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none">
                 {formatCurrency(formData.quantity * formData.price)}
               </p>

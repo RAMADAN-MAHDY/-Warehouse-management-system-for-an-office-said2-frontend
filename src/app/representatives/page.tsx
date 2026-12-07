@@ -608,7 +608,7 @@ export default function RepresentativesPage() {
                     <p className="text-lg font-bold text-green-400">{formatCurrency(commissionReport.summary.collectedCommission)}</p>
                   </div>
                   <div className="bg-gray-800/60 p-4 rounded-xl border border-gray-700">
-                    <p className="text-xs text-gray-400 mb-1">العمولة المعلقة (من المتبقي)</p>
+                    <p className="text-xs text-gray-400 mb-1">العمولة المعلّقة (من المتبقي)</p>
                     <p className="text-lg font-bold text-orange-400">{formatCurrency(commissionReport.summary.pendingCommission)}</p>
                   </div>
                 </div>

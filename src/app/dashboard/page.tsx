@@ -360,7 +360,7 @@ export default function DashboardHome() {
                         ? 'bg-red-900/30 text-red-400'
                         : 'bg-yellow-900/30 text-yellow-400'
                     }`}>
-                      {item.quantity === 0 ? 'نفذ' : `${item.quantity} فقط`}
+                      {item.quantity === 0 ? 'نفد' : `${item.quantity} فقط`}
                     </span>
                   </div>
                 ))}

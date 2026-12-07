@@ -179,7 +179,7 @@ export default function AdminPlans() {
                   <span className="text-white font-bold">{plan.limits.maxSales}</span>
                 </div>
                 <div className="flex items-center justify-between text-gray-400 text-sm">
-                  <div className="flex items-center gap-2"><Wallet size={16} /> حد المصاريف:</div>
+                  <div className="flex items-center gap-2"><Wallet size={16} /> حد المصروفات:</div>
                   <span className="text-white font-bold">{plan.limits.maxExpenses}</span>
                 </div>
                 <div className="flex items-center justify-between text-gray-400 text-sm">

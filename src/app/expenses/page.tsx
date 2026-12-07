@@ -150,7 +150,7 @@ export default function ExpensesPage() {
               (إجمالي المصروفات: {formatCurrency(totalExpensesValue)})
             </span>
           </h1>
-          <p className="text-gray-400 mt-1">تتبع وتسجيل كافة المصاريف التشغيلية</p>
+          <p className="text-gray-400 mt-1">تتبع وتسجيل كافة المصروفات التشغيلية</p>
         </div>
         
         <Button 

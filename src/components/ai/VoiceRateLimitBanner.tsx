@@ -46,7 +46,7 @@ export default function VoiceRateLimitBanner({ error, onClose }: VoiceRateLimitB
 
         <div className="flex-1 text-sm">
           <h4 className="font-semibold text-amber-200">
-            {isRateLimit ? 'تم التوصل للحد المسموح للطلبات' : 'تنبيه الخدمة الصوتية'}
+            {isRateLimit ? 'وصلت للحد المسموح للطلبات' : 'تنبيه الخدمة الصوتية'}
           </h4>
           <p className="mt-1 text-slate-300 leading-relaxed">{error.message}</p>
 

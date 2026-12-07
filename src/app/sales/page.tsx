@@ -1277,7 +1277,7 @@ export default function SalesPage() {
       >
         <form onSubmit={handleReturnSale} className="space-y-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-300">الكمية المرجعة</label>
+            <label className="text-sm font-medium text-gray-300">الكمية المرتجعة</label>
             <input
               type="number"
               min="1"
@@ -1372,7 +1372,7 @@ export default function SalesPage() {
                     <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="bg-gray-950 p-4 rounded-xl border border-gray-800">
                         <p className="text-xs text-gray-500 uppercase mb-2">تفاصيل المرتجع</p>
-                        <p className="text-sm text-gray-300">الكمية المرجعة: {log.details?.quantity}</p>
+                        <p className="text-sm text-gray-300">الكمية المرتجعة: {log.details?.quantity}</p>
                         <p className="text-sm text-gray-300">المبلغ الإجمالي للمرتجع: {formatCurrency(log.details?.total || 0)}</p>
                       </div>
                     </div>
